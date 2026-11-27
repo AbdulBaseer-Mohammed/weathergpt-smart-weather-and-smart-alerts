@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Bot,
+  ChevronDown,
   Database,
   Loader2,
   Mic,
   MicOff,
   Send,
-  Sparkles,
   Trash2,
   Volume2,
   VolumeX,
@@ -15,19 +16,22 @@ import { assistantApi } from '../services/api';
 import { useWeather } from '../context/WeatherContext';
 import { useSpeech } from '../hooks/useSpeech';
 import { AgentActivityPanel } from '../components/AgentActivityPanel';
+import { WeatherScene3D } from '../components/WeatherScene3D';
 import { RiskBadge } from '../components/RiskBadge';
+import { LocalLanguageSelector } from '../components/LocalLanguageSelector';
 import { t } from '../utils/i18n';
 
-const SAMPLE_PROMPTS = [
+const QUICK_QUESTIONS = [
+  'Will it rain tomorrow?',
+  'Is it good to work in my farm today?',
+  'Will it be too hot this afternoon?',
+  'Do I need an umbrella?',
   'Will heavy rainfall affect my travel tomorrow?',
-  'What is the weather forecast for Hyderabad?',
-  'Is tomorrow suitable for farming?',
-  'Should I carry an umbrella today?',
-  'Are there any severe weather warnings near me?',
 ];
 
 export function AssistantPage() {
-  const { activeLocation, language, loadUserCollections } = useWeather();
+  const { activeLocation, activeEnvironment, language, autoSpeak, setAutoSpeak, loadUserCollections } =
+    useWeather();
   const {
     isListening,
     speakingId,
@@ -37,13 +41,16 @@ export function AssistantPage() {
     speak,
   } = useSpeech(language);
 
+  const [searchParams] = useSearchParams();
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => searchParams.get('q') || '');
   const [sending, setSending] = useState(false);
   const [activeStageLabel, setActiveStageLabel] = useState('');
   const [latestTrace, setLatestTrace] = useState([]);
+  const [showAgentPanel, setShowAgentPanel] = useState(false);
   const [error, setError] = useState('');
   const bottomRef = useRef(null);
+  const autoTriggeredRef = useRef(false);
 
   useEffect(() => {
     assistantApi
@@ -71,7 +78,7 @@ export function AssistantPage() {
     setSending(true);
     setLatestTrace([]);
     setActiveStageLabel(
-      `LangGraph Orchestrator routing "${query.slice(0, 42)}..." through Weather, Risk, Alert & Advisory Agents`
+      `Checking weather, risks & alerts for "${query.slice(0, 40)}"...`
     );
 
     const optimisticUser = {
@@ -101,10 +108,12 @@ export function AssistantPage() {
         risk_summary: res.risk_summary,
         recommendations: res.recommendations,
         agent_trace: res.agent_trace,
-        llm_mode: res.llm_mode,
         created_at: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
+      if (autoSpeak && speechSynthesisSupported) {
+        speak(res.reply, assistantMsg.id);
+      }
       loadUserCollections();
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to get AI weather response.');
@@ -114,197 +123,235 @@ export function AssistantPage() {
     }
   };
 
+  useEffect(() => {
+    const q = searchParams.get('q');
+    const auto = searchParams.get('auto');
+    if (q && auto === '1' && !autoTriggeredRef.current) {
+      autoTriggeredRef.current = true;
+      sendMessage(q);
+    }
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleClear = async () => {
     await assistantApi.clearHistory('default');
     setMessages([]);
     setLatestTrace([]);
   };
 
-  return (
-    <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-      {/* Chat Column */}
-      <div className="xl:col-span-2 glass-card rounded-3xl flex flex-col h-[calc(100vh-145px)] min-h-[560px]">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-cyan-500/15 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-cyan-400/20 to-blue-600/20 border border-cyan-400/35 text-cyan-300">
-              <Bot className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-display text-base font-bold text-white">
-                WeatherGPT AI Assistant
-              </h2>
-              <p className="text-xs text-slate-400">
-                Context: <span className="text-cyan-300 font-medium">{activeLocation}</span> • Grounded in live Open-Meteo telemetry
-              </p>
-            </div>
-          </div>
+  const lastAssistantMsg = [...messages].reverse().find((m) => m.role === 'assistant');
 
-          <button
-            onClick={handleClear}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/70 border border-slate-700 hover:border-rose-400/40 text-xs text-slate-300 hover:text-rose-200 transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Clear Chat
-          </button>
+  return (
+    <div className="max-w-6xl mx-auto space-y-5">
+      {/* Voice-First Hero Bar */}
+      <div className="wg-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-2xl bg-[#E9F7EF] text-[#21865B]">
+            <Bot className="w-6 h-6" />
+          </div>
+          <div>
+            <h2 className="font-display text-xl font-extrabold text-[#183A30] dark:text-white">
+              Voice-First Weather Assistant
+            </h2>
+            <p className="text-xs text-[#53675D] dark:text-slate-400">
+              City: <strong className="text-[#21865B]">{activeLocation}</strong> • Speak or tap a simple question below
+            </p>
+          </div>
         </div>
 
-        {/* Sample Prompts */}
-        <div className="px-5 py-2.5 border-b border-slate-800/80 flex items-center gap-2 overflow-x-auto">
-          <Sparkles className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
-          {SAMPLE_PROMPTS.map((prompt) => (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <LocalLanguageSelector />
+
+          {speechSynthesisSupported && (
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F5FAF6] border border-[#DCE9DF] text-xs font-bold text-[#183A30] cursor-pointer min-h-[44px]">
+              <input
+                type="checkbox"
+                checked={autoSpeak}
+                onChange={(e) => setAutoSpeak(e.target.checked)}
+                className="accent-[#21865B] w-4 h-4"
+              />
+              Auto-Speak Answers
+            </label>
+          )}
+
+          <button
+            onClick={() => setShowAgentPanel((s) => !s)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#EAF5FC] border border-[#75C8EA]/40 text-xs font-bold text-[#183A30] min-h-[44px]"
+          >
+            AI Agents
+            <ChevronDown className={`w-4 h-4 transition-transform ${showAgentPanel ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {/* Huge Microphone Button + Quick Questions */}
+      <div className="wg-card rounded-3xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {speechRecognitionSupported ? (
             <button
-              key={prompt}
-              onClick={() => sendMessage(prompt)}
-              disabled={sending}
-              className="shrink-0 px-3 py-1 rounded-full bg-slate-900/80 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/35 text-xs text-slate-200 transition-colors"
+              type="button"
+              onClick={() => startListening((transcript) => sendMessage(transcript))}
+              className={`px-6 py-4 rounded-2xl font-display font-extrabold text-base flex items-center justify-center gap-3 min-h-[56px] transition-colors ${
+                isListening
+                  ? 'bg-rose-600 text-white animate-pulse'
+                  : 'bg-[#21865B] hover:bg-[#176645] text-white'
+              }`}
             >
-              {prompt}
+              {isListening ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
+              {isListening ? 'Listening... Tap to Stop' : 'Tap to Speak Question'}
+            </button>
+          ) : (
+            <div className="px-4 py-3 rounded-2xl bg-[#EAF5FC] text-xs font-semibold text-[#183A30]">
+              Voice microphone not supported in this browser — type your question below.
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage();
+            }}
+            className="flex-1 flex gap-2"
+          >
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={t(language, 'askPlaceholder')}
+              className="flex-1 px-4 py-3.5 rounded-2xl bg-[#F5FAF6] dark:bg-slate-900 border border-[#DCE9DF] dark:border-slate-700 text-base text-[#183A30] dark:text-white focus:border-[#21865B] focus:outline-none min-h-[56px]"
+            />
+            <button
+              type="submit"
+              disabled={sending || !input.trim()}
+              className="px-5 py-3.5 rounded-2xl bg-[#21865B] hover:bg-[#176645] text-white font-bold text-sm flex items-center gap-2 disabled:opacity-50 min-h-[56px]"
+            >
+              <Send className="w-4 h-4" /> Ask
+            </button>
+          </form>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {QUICK_QUESTIONS.map((q) => (
+            <button
+              key={q}
+              onClick={() => sendMessage(q)}
+              disabled={sending}
+              className="px-3.5 py-2 rounded-full bg-[#E9F7EF] hover:bg-[#d7f0e2] text-[#183A30] text-xs font-bold border border-[#DCE9DF] min-h-[40px]"
+            >
+              {q}
             </button>
           ))}
         </div>
+      </div>
 
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {messages.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
-                <Bot className="w-7 h-7" />
-              </div>
-              <h3 className="font-display text-lg font-bold text-white">
-                Ask Anything About Weather, Travel, or Farming
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Conversation & Supporting 3D Illustration */}
+        <div className={`${showAgentPanel ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-4`}>
+          <div className="wg-card rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-display font-bold text-[#183A30] dark:text-white">
+                WeatherGPT Answers
               </h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Every response runs through the LangGraph Orchestrator, Weather Agent, Risk Analysis Agent,
-                Smart Alert Agent, and Advisory Agent. Zero invented weather data.
-              </p>
-            </div>
-          )}
-
-          {messages.map((msg) => {
-            const isUser = msg.role === 'user';
-            return (
-              <div
-                key={msg.id}
-                className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+              <button
+                onClick={handleClear}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#53675D] hover:text-rose-600"
               >
-                <div
-                  className={`max-w-[88%] rounded-2xl p-4 text-sm leading-relaxed ${
-                    isUser
-                      ? 'bg-gradient-to-r from-cyan-500/25 to-blue-600/25 border border-cyan-400/35 text-white'
-                      : 'bg-slate-900/80 border border-slate-800 text-slate-100'
-                  }`}
-                >
-                  <div className="whitespace-pre-wrap">{msg.content}</div>
+                <Trash2 className="w-3.5 h-3.5" /> Clear
+              </button>
+            </div>
 
-                  {!isUser && (
-                    <div className="mt-3 pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {msg.location_context && (
-                          <span className="px-2 py-0.5 rounded-md bg-slate-800 text-cyan-300">
-                            {msg.location_context}
-                          </span>
-                        )}
-                        {msg.risk_summary?.overall_level && (
-                          <RiskBadge level={msg.risk_summary.overall_level} />
-                        )}
-                        {msg.data_sources?.length > 0 && (
-                          <span className="inline-flex items-center gap-1">
-                            <Database className="w-3 h-3 text-cyan-400" />
-                            {msg.data_sources[0]}
-                          </span>
-                        )}
-                      </div>
-
-                      {speechSynthesisSupported && (
-                        <button
-                          type="button"
-                          onClick={() => speak(msg.content, msg.id)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300"
-                        >
-                          {speakingId === msg.id ? (
-                            <>
-                              <VolumeX className="w-3.5 h-3.5" /> Stop
-                            </>
-                          ) : (
-                            <>
-                              <Volume2 className="w-3.5 h-3.5" /> Listen
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </div>
+            {lastAssistantMsg && (
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center rounded-2xl bg-[#F5FAF6] dark:bg-slate-900/60 border border-[#DCE9DF] dark:border-slate-700 p-4">
+                <div className="md:col-span-4">
+                  <WeatherScene3D environment={activeEnvironment} className="h-40 w-full" />
+                </div>
+                <div className="md:col-span-8 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#21865B]">
+                      Latest Spoken Summary ({lastAssistantMsg.location_context || activeLocation})
+                    </span>
+                    {speechSynthesisSupported && (
+                      <button
+                        type="button"
+                        onClick={() => speak(lastAssistantMsg.content, 'featured')}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#21865B] text-white text-xs font-bold min-h-[40px]"
+                      >
+                        {speakingId === 'featured' ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                        {speakingId === 'featured' ? 'Stop Audio' : 'Play Audio'}
+                      </button>
+                    )}
+                  </div>
+                  {lastAssistantMsg.recommendations?.length > 0 && (
+                    <ul className="space-y-1 text-sm text-[#183A30] dark:text-slate-200">
+                      {lastAssistantMsg.recommendations.slice(0, 3).map((r, i) => (
+                        <li key={i}>• {r}</li>
+                      ))}
+                    </ul>
                   )}
                 </div>
               </div>
-            );
-          })}
+            )}
 
-          {sending && (
-            <div className="flex items-center gap-2 text-xs text-cyan-300">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Coordinating LangGraph multi-agent weather pipeline...
+            <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+              {messages.map((msg) => {
+                const isUser = msg.role === 'user';
+                return (
+                  <div key={msg.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                    <div
+                      className={`max-w-[88%] rounded-2xl p-4 text-sm leading-relaxed ${
+                        isUser
+                          ? 'bg-[#21865B] text-white'
+                          : 'bg-[#F5FAF6] dark:bg-slate-900/75 border border-[#DCE9DF] dark:border-slate-700 text-[#183A30] dark:text-slate-100'
+                      }`}
+                    >
+                      <div className="whitespace-pre-wrap">{msg.content}</div>
+                      {!isUser && (
+                        <div className="mt-3 pt-2 border-t border-[#DCE9DF] flex flex-wrap items-center justify-between gap-2 text-xs text-[#53675D]">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {msg.risk_summary?.overall_level && <RiskBadge level={msg.risk_summary.overall_level} />}
+                            {msg.data_sources?.length > 0 && (
+                              <span className="inline-flex items-center gap-1">
+                                <Database className="w-3.5 h-3.5 text-[#21865B]" /> {msg.data_sources[0]}
+                              </span>
+                            )}
+                          </div>
+                          {speechSynthesisSupported && (
+                            <button
+                              type="button"
+                              onClick={() => speak(msg.content, msg.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#DCE9DF] text-[#21865B] font-bold"
+                            >
+                              <Volume2 className="w-3.5 h-3.5" /> Listen
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {sending && (
+                <div className="flex items-center gap-2 text-sm text-[#21865B] font-semibold">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {activeStageLabel || 'Checking weather...'}
+                </div>
+              )}
+
+              {error && (
+                <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs text-rose-700">
+                  {error}
+                </div>
+              )}
+              <div ref={bottomRef} />
             </div>
-          )}
-
-          {error && (
-            <div className="rounded-xl bg-rose-500/15 border border-rose-400/35 px-4 py-2.5 text-xs text-rose-200">
-              {error}
-            </div>
-          )}
-
-          <div ref={bottomRef} />
+          </div>
         </div>
 
-        {/* Input Bar */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendMessage();
-          }}
-          className="p-4 border-t border-cyan-500/15 flex items-center gap-2.5"
-        >
-          {speechRecognitionSupported && (
-            <button
-              type="button"
-              onClick={() => startListening((transcript) => setInput(transcript))}
-              className={`p-3 rounded-xl border transition-colors ${
-                isListening
-                  ? 'bg-rose-500/20 border-rose-400/50 text-rose-200 animate-pulse'
-                  : 'bg-slate-900/80 border-slate-700 text-cyan-300 hover:border-cyan-400/40'
-              }`}
-              title="Voice Input"
-            >
-              {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-            </button>
-          )}
-
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={t(language, 'askPlaceholder')}
-            className="flex-1 px-4 py-3 rounded-xl bg-slate-900/85 border border-cyan-500/25 focus:border-cyan-400 focus:outline-none text-sm text-white placeholder-slate-400"
-          />
-
-          <button
-            type="submit"
-            disabled={sending || !input.trim()}
-            className="px-4 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-semibold text-sm flex items-center gap-2 disabled:opacity-50 shadow-glow"
-          >
-            <Send className="w-4 h-4" />
-            <span className="hidden sm:inline">Send</span>
-          </button>
-        </form>
-      </div>
-
-      {/* Right Column: Live AI Agent Activity Panel */}
-      <div className="space-y-4">
-        <AgentActivityPanel
-          trace={latestTrace}
-          isRunning={sending}
-          activeStageLabel={activeStageLabel}
-        />
+        {showAgentPanel && (
+          <div className="lg:col-span-4">
+            <AgentActivityPanel trace={latestTrace} isRunning={sending} activeStageLabel={activeStageLabel} />
+          </div>
+        )}
       </div>
     </div>
   );

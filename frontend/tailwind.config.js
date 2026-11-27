@@ -6,19 +6,25 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
-        navy: {
-          950: '#050b1a',
-          900: '#09132b',
-          800: '#0f1f42',
-          700: '#172c59',
+        brand: {
+          bg: '#F7FBF8',
+          surface: '#FFFFFF',
+          green: '#21865B',
+          greenDark: '#176645',
+          mint: '#E9F7EF',
+          sky: '#75C8EA',
+          softBlue: '#EAF5FC',
+          ink: '#183A30',
+          muted: '#71827B',
         },
       },
       boxShadow: {
-        glow: '0 0 30px rgba(34, 211, 238, 0.16)',
-        'glow-blue': '0 0 36px rgba(59, 130, 246, 0.22)',
+        soft: '0 10px 30px rgba(24, 58, 48, 0.06)',
+        card: '0 4px 20px rgba(33, 134, 91, 0.08)',
+        elevated: '0 18px 44px rgba(24, 58, 48, 0.11)',
       },
     },
   },

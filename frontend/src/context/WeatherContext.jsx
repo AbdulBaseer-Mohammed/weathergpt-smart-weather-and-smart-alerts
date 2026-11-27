@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { alertsApi, locationsApi, riskApi, weatherApi } from '../services/api';
 import { useAuth } from './AuthContext';
+import { resolveWeatherEnvironment } from '../theme/tokens';
 
 const WeatherContext = createContext(null);
 
@@ -8,7 +9,20 @@ export function WeatherProvider({ children }) {
   const { user, isAuthenticated } = useAuth();
 
   const [activeLocation, setActiveLocation] = useState(user?.default_location || 'Hyderabad');
-  const [language, setLanguage] = useState(user?.preferred_language || 'en');
+  const [language, setLanguage] = useState(() => localStorage.getItem('wg_lang') || user?.preferred_language || 'en');
+
+  // Visual & Accessibility Preferences
+  const [colorMode, setColorMode] = useState(() => localStorage.getItem('wg_color_mode') || 'light');
+  const [wallpaperMode, setWallpaperMode] = useState(() => localStorage.getItem('wg_wallpaper') || 'auto');
+  const [animationsEnabled, setAnimationsEnabled] = useState(() => {
+    const saved = localStorage.getItem('wg_animations');
+    return saved === null ? true : saved === 'true';
+  });
+  const [lightweightMode, setLightweightMode] = useState(() => localStorage.getItem('wg_lightweight') === 'true');
+  const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem('wg_auto_speak') === 'true');
+  const [experienceMode, setExperienceMode] = useState(() => localStorage.getItem('wg_experience') || 'general'); // general | farmer | customer | host
+  const [onboardingOpen, setOnboardingOpen] = useState(() => localStorage.getItem('wg_onboarding_done') !== 'true');
+
   const [weatherBundle, setWeatherBundle] = useState(null);
   const [riskAnalysis, setRiskAnalysis] = useState(null);
   const [savedLocations, setSavedLocations] = useState([]);
@@ -19,13 +33,54 @@ export function WeatherProvider({ children }) {
   const [weatherError, setWeatherError] = useState('');
 
   useEffect(() => {
-    if (user?.default_location) {
-      setActiveLocation(user.default_location);
-    }
-    if (user?.preferred_language) {
-      setLanguage(user.preferred_language);
-    }
+    if (user?.default_location) setActiveLocation(user.default_location);
+    if (user?.preferred_language) setLanguage(user.preferred_language);
   }, [user]);
+
+  useEffect(() => {
+    localStorage.setItem('wg_lang', language);
+  }, [language]);
+
+  useEffect(() => {
+    localStorage.setItem('wg_color_mode', colorMode);
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', colorMode === 'dark');
+    }
+  }, [colorMode]);
+
+  useEffect(() => {
+    localStorage.setItem('wg_wallpaper', wallpaperMode);
+  }, [wallpaperMode]);
+
+  useEffect(() => {
+    localStorage.setItem('wg_animations', String(animationsEnabled));
+  }, [animationsEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('wg_lightweight', String(lightweightMode));
+  }, [lightweightMode]);
+
+  useEffect(() => {
+    localStorage.setItem('wg_auto_speak', String(autoSpeak));
+  }, [autoSpeak]);
+
+  useEffect(() => {
+    localStorage.setItem('wg_experience', experienceMode);
+  }, [experienceMode]);
+
+  const completeOnboarding = useCallback(() => {
+    localStorage.setItem('wg_onboarding_done', 'true');
+    setOnboardingOpen(false);
+  }, []);
+
+  const replayOnboarding = useCallback(() => {
+    setOnboardingOpen(true);
+  }, []);
+
+  const activeEnvironment = useMemo(() => {
+    const cur = weatherBundle?.current;
+    return resolveWeatherEnvironment(cur?.weather_code, cur?.is_day ?? true, wallpaperMode);
+  }, [weatherBundle, wallpaperMode]);
 
   const pushToast = useCallback((toast) => {
     const id = `${Date.now()}-${Math.random()}`;
@@ -95,8 +150,8 @@ export function WeatherProvider({ children }) {
   }, [isAuthenticated]);
 
   useEffect(() => {
+    loadWeatherData({ location: activeLocation });
     if (isAuthenticated) {
-      loadWeatherData({ location: activeLocation });
       loadUserCollections();
     }
   }, [isAuthenticated]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -149,11 +204,11 @@ export function WeatherProvider({ children }) {
       });
       triggerBrowserNotification(
         top?.title || `WeatherGPT Alert (${res.location_name})`,
-        top?.description || 'Check WeatherGPT Smart Alerts dashboard.'
+        top?.description || 'Check WeatherGPT Alerts.'
       );
     } else {
       pushToast({
-        title: `Smart Alert Check Complete (${res.location_name})`,
+        title: `Alert Check Complete (${res.location_name})`,
         message: `${res.active_alerts?.length || 0} active alert(s); official feeds checked.`,
         severity: 'LOW',
       });
@@ -180,6 +235,22 @@ export function WeatherProvider({ children }) {
         setActiveLocation,
         language,
         setLanguage,
+        colorMode,
+        setColorMode,
+        wallpaperMode,
+        setWallpaperMode,
+        animationsEnabled,
+        setAnimationsEnabled,
+        lightweightMode,
+        setLightweightMode,
+        autoSpeak,
+        setAutoSpeak,
+        experienceMode,
+        setExperienceMode,
+        onboardingOpen,
+        completeOnboarding,
+        replayOnboarding,
+        activeEnvironment,
         weatherBundle,
         riskAnalysis,
         savedLocations,

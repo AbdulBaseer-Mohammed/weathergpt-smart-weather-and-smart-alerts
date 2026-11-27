@@ -21,31 +21,32 @@ export function TemperatureChart({ hourly = [] }) {
         <AreaChart data={data} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
           <defs>
             <linearGradient id="tempGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#22d3ee" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="#21865B" stopOpacity={0.32} />
+              <stop offset="95%" stopColor="#21865B" stopOpacity={0.02} />
             </linearGradient>
             <linearGradient id="feelsGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
+              <stop offset="5%" stopColor="#75C8EA" stopOpacity={0.28} />
+              <stop offset="95%" stopColor="#75C8EA" stopOpacity={0.0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-          <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
-          <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} unit="°" />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,130,123,0.18)" />
+          <XAxis dataKey="time" stroke="#71827B" fontSize={11} tickLine={false} />
+          <YAxis stroke="#71827B" fontSize={11} tickLine={false} unit="°" />
           <Tooltip
             contentStyle={{
-              backgroundColor: 'rgba(8, 18, 41, 0.94)',
-              borderColor: 'rgba(34, 211, 238, 0.35)',
-              borderRadius: '12px',
-              color: '#f8fafc',
+              backgroundColor: '#FFFFFF',
+              borderColor: '#D9EAE0',
+              borderRadius: '14px',
+              color: '#183A30',
               fontSize: '12px',
+              boxShadow: '0 8px 24px rgba(24,58,48,0.1)',
             }}
           />
           <Area
             type="monotone"
             dataKey="temp"
             name="Temp (°C)"
-            stroke="#22d3ee"
+            stroke="#21865B"
             strokeWidth={2.5}
             fill="url(#tempGrad)"
           />
@@ -53,8 +54,8 @@ export function TemperatureChart({ hourly = [] }) {
             type="monotone"
             dataKey="feelsLike"
             name="Feels Like (°C)"
-            stroke="#60a5fa"
-            strokeWidth={1.8}
+            stroke="#75C8EA"
+            strokeWidth={2}
             strokeDasharray="4 4"
             fill="url(#feelsGrad)"
           />

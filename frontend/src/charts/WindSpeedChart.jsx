@@ -20,19 +20,19 @@ export function WindSpeedChart({ hourly = [] }) {
         <AreaChart data={data} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
           <defs>
             <linearGradient id="windGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.4} />
-              <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="#75C8EA" stopOpacity={0.42} />
+              <stop offset="95%" stopColor="#75C8EA" stopOpacity={0.04} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-          <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
-          <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} unit=" km/h" />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,130,123,0.18)" />
+          <XAxis dataKey="time" stroke="#71827B" fontSize={11} tickLine={false} />
+          <YAxis stroke="#71827B" fontSize={11} tickLine={false} unit=" km/h" />
           <Tooltip
             contentStyle={{
-              backgroundColor: 'rgba(8, 18, 41, 0.94)',
-              borderColor: 'rgba(56, 189, 248, 0.35)',
-              borderRadius: '12px',
-              color: '#f8fafc',
+              backgroundColor: '#FFFFFF',
+              borderColor: '#D9EAE0',
+              borderRadius: '14px',
+              color: '#183A30',
               fontSize: '12px',
             }}
           />
@@ -40,7 +40,7 @@ export function WindSpeedChart({ hourly = [] }) {
             type="monotone"
             dataKey="wind"
             name="Wind Speed (km/h)"
-            stroke="#38bdf8"
+            stroke="#21865B"
             strokeWidth={2.2}
             fill="url(#windGrad)"
           />

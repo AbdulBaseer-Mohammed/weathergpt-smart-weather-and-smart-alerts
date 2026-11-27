@@ -27,7 +27,9 @@ def get_db() -> Generator:
 
 
 def init_db() -> None:
-    """Create database tables if they do not already exist."""
+    """Create database tables and apply additive WeatherGPT 2.0 migrations."""
+    from app.database.migrate import apply_schema_migrations
     from app.models import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    apply_schema_migrations(engine)

@@ -80,4 +80,49 @@ export const systemApi = {
   health: () => api.get('/api/health').then((r) => r.data),
 };
 
+export const plansApi = {
+  list: (status) => api.get('/api/plans', { params: status ? { status } : {} }).then((r) => r.data),
+  get: (id) => api.get(`/api/plans/${id}`).then((r) => r.data),
+  create: (data) => api.post('/api/plans', data).then((r) => r.data),
+  update: (id, data) => api.put(`/api/plans/${id}`, data).then((r) => r.data),
+  remove: (id) => api.delete(`/api/plans/${id}`),
+};
+
+export const calendarApi = {
+  month: (month) => api.get('/api/calendar', { params: month ? { month } : {} }).then((r) => r.data),
+  upcoming: () => api.get('/api/calendar/upcoming').then((r) => r.data),
+  byDate: (date) => api.get(`/api/calendar/${date}`).then((r) => r.data),
+};
+
+export const monitoringApi = {
+  start: (planId, runImmediateCheck = true) =>
+    api.post('/api/monitoring/start', { plan_id: planId, run_immediate_check: runImmediateCheck }).then((r) => r.data),
+  stop: (planId) =>
+    api.post('/api/monitoring/stop', { plan_id: planId, run_immediate_check: false }).then((r) => r.data),
+  status: (planId) => api.get(`/api/monitoring/status/${planId}`).then((r) => r.data),
+};
+
+export const alarmsApi = {
+  list: () => api.get('/api/alarms').then((r) => r.data),
+  create: (data) => api.post('/api/alarms', data).then((r) => r.data),
+  update: (id, data) => api.put(`/api/alarms/${id}`, data).then((r) => r.data),
+  snooze: (id, minutes = 60) => api.post(`/api/alarms/${id}/snooze`, { minutes }).then((r) => r.data),
+  remove: (id) => api.delete(`/api/alarms/${id}`),
+  history: () => api.get('/api/alarms/history').then((r) => r.data),
+};
+
+export const notificationsV2Api = {
+  registerDevice: (data) => api.post('/api/notifications/register-device', data).then((r) => r.data),
+  list: () => api.get('/api/notifications').then((r) => r.data),
+  updatePreferences: (data) => api.put('/api/notifications/preferences', data).then((r) => r.data),
+  test: (data) => api.post('/api/notifications/test', data).then((r) => r.data),
+  markRead: (id) => api.post(`/api/notifications/${id}/read`),
+};
+
+export const plannerApi = {
+  alternativeTimes: (data) => api.post('/api/planner/alternative-times', data).then((r) => r.data),
+  myDay: (location) => api.get('/api/planner/my-day', { params: location ? { location } : {} }).then((r) => r.data),
+  emergency: (location) => api.get('/api/planner/emergency', { params: location ? { location } : {} }).then((r) => r.data),
+};
+
 export default api;

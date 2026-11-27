@@ -21,8 +21,19 @@ class Settings(BaseSettings):
 
     OPEN_METEO_BASE_URL: str = "https://api.open-meteo.com/v1"
     OPEN_METEO_GEOCODING_URL: str = "https://geocoding-api.open-meteo.com/v1"
+    OPEN_METEO_MAX_FORECAST_DAYS: int = 16
     IMD_WARNINGS_URL: str = "https://mausam.imd.gov.in/api/warnings_district_api.php"
     NDMA_SACHET_RSS_URL: str = "https://sachet.ndma.gov.in/cap_public_website/FetchAllAlertDetails"
+
+    # Background Monitoring & Scheduler
+    MONITORING_ENABLED: bool = True
+    MONITORING_POLL_INTERVAL_SECONDS: int = 180
+
+    # Push Notification Providers (Secrets stay strictly on backend)
+    EXPO_PUSH_URL: str = "https://exp.host/--/api/v2/push/send"
+    EXPO_ACCESS_TOKEN: str = ""
+    FCM_SERVER_KEY: str = ""
+    FCM_PROJECT_ID: str = ""
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
@@ -30,7 +41,12 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = "alerts@weathergpt.local"
 
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,http://127.0.0.1:5175"
+    CORS_ORIGINS: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:5174,http://127.0.0.1:5174,"
+        "http://localhost:5175,http://127.0.0.1:5175,"
+        "http://localhost:8081,http://127.0.0.1:8081"
+    )
 
     model_config = SettingsConfigDict(
         env_file=".env",

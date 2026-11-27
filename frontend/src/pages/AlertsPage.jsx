@@ -4,32 +4,72 @@ import {
   BellRing,
   CheckCircle2,
   Clock,
+  CloudLightning,
+  CloudRain,
+  Flame,
   History,
   Radio,
   ShieldCheck,
   Sliders,
   Trash2,
+  Volume2,
+  Waves,
+  Wind,
 } from 'lucide-react';
 import { alertsApi, settingsApi } from '../services/api';
 import { useWeather } from '../context/WeatherContext';
+import { useSpeech } from '../hooks/useSpeech';
 import { RiskBadge } from '../components/RiskBadge';
 
-const SEVERITY_CARD = {
-  LOW: 'border-emerald-400/30 bg-emerald-500/5',
-  MODERATE: 'border-amber-400/35 bg-amber-500/5',
-  HIGH: 'border-orange-400/45 bg-orange-500/10',
-  SEVERE: 'border-rose-500/55 bg-rose-500/10',
-};
+function CategoryIllustration({ category = '' }) {
+  const c = category.toLowerCase();
+  if (c.includes('flood')) {
+    return (
+      <div className="p-3 rounded-2xl bg-[#EAF5FC] text-[#183A30] border border-[#75C8EA]/50">
+        <Waves className="w-7 h-7 text-[#21865B]" />
+      </div>
+    );
+  }
+  if (c.includes('thunder') || c.includes('lightning')) {
+    return (
+      <div className="p-3 rounded-2xl bg-amber-50 text-amber-700 border border-amber-300">
+        <CloudLightning className="w-7 h-7" />
+      </div>
+    );
+  }
+  if (c.includes('heat')) {
+    return (
+      <div className="p-3 rounded-2xl bg-orange-50 text-orange-700 border border-orange-300">
+        <Flame className="w-7 h-7" />
+      </div>
+    );
+  }
+  if (c.includes('wind') || c.includes('cyclone')) {
+    return (
+      <div className="p-3 rounded-2xl bg-[#EAF5FC] text-[#183A30] border border-[#75C8EA]/50">
+        <Wind className="w-7 h-7 text-[#21865B]" />
+      </div>
+    );
+  }
+  return (
+    <div className="p-3 rounded-2xl bg-[#EAF5FC] text-[#21865B] border border-[#75C8EA]/50">
+      <CloudRain className="w-7 h-7" />
+    </div>
+  );
+}
 
 export function AlertsPage() {
   const {
     activeLocation,
     alerts,
+    language,
     runAlertCheck,
     triggerPreviewNotification,
     loadUserCollections,
     pushToast,
   } = useWeather();
+
+  const { speak, speechSynthesisSupported } = useSpeech(language);
 
   const [history, setHistory] = useState([]);
   const [officialSources, setOfficialSources] = useState([]);
@@ -84,7 +124,7 @@ export function AlertsPage() {
       setPrefs(updated);
       pushToast({
         title: 'Alert Thresholds Updated',
-        message: 'Smart Alert Agent will evaluate future checks with your new thresholds.',
+        message: 'Smart Alert Agent will use your new thresholds.',
         severity: 'LOW',
       });
     } finally {
@@ -96,27 +136,29 @@ export function AlertsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-white">Smart Alert Dashboard</h2>
-          <p className="text-xs text-slate-400">
-            Official IMD / NDMA SACHET checks + threshold-based WeatherGPT advisories for {activeLocation}
+          <h2 className="font-display text-2xl font-extrabold text-[#183A30] dark:text-white">
+            Visual Weather Alerts
+          </h2>
+          <p className="text-sm text-[#53675D] dark:text-slate-400">
+            Clear plain-language safety alerts with spoken explanations for {activeLocation}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={handlePreview}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/80 border border-cyan-400/35 hover:bg-cyan-500/15 text-xs font-semibold text-cyan-200 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#DCE9DF] text-xs font-bold text-[#183A30] min-h-[44px]"
           >
-            <BellRing className="w-4 h-4" />
-            Preview Notification
+            <BellRing className="w-4 h-4 text-[#21865B]" />
+            Preview Alert
           </button>
           <button
             onClick={handleCheck}
             disabled={checking}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-semibold text-xs shadow-glow disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#21865B] hover:bg-[#176645] text-white font-bold text-xs min-h-[44px]"
           >
             <Radio className="w-4 h-4" />
-            {checking ? 'Checking Feeds & Thresholds...' : `Check Alerts for ${activeLocation}`}
+            {checking ? 'Checking...' : `Check Alerts for ${activeLocation}`}
           </button>
         </div>
       </div>
@@ -125,21 +167,15 @@ export function AlertsPage() {
       {officialSources.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {officialSources.map((src) => (
-            <div key={src.source} className="glass-card rounded-2xl p-4 flex items-start justify-between gap-3">
+            <div key={src.source} className="wg-card rounded-2xl p-4 flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold text-white flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-cyan-300" />
+                <p className="text-sm font-bold text-[#183A30] dark:text-white flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#21865B]" />
                   {src.source}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">{src.detail}</p>
+                <p className="text-xs text-[#53675D] dark:text-slate-400 mt-1">{src.detail}</p>
               </div>
-              <span
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                  src.status === 'ok'
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
-                    : 'bg-slate-800 text-slate-300 border-slate-700'
-                }`}
-              >
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E9F7EF] text-[#21865B]">
                 {src.status.toUpperCase()}
               </span>
             </div>
@@ -148,103 +184,123 @@ export function AlertsPage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Active Alerts */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="glass-card rounded-3xl p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-300" />
+          <div className="wg-card rounded-3xl p-5 space-y-4">
+            <h3 className="text-base font-display font-bold text-[#183A30] dark:text-white flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-600" />
               Active Alerts ({alerts.length})
             </h3>
 
             {alerts.length === 0 ? (
-              <div className="rounded-2xl bg-slate-900/60 border border-slate-800 p-6 text-center text-xs text-slate-400">
-                No active alerts. Click &ldquo;Check Alerts&rdquo; to scan live conditions and official feeds, or &ldquo;Preview Notification&rdquo; to demo delivery.
+              <div className="rounded-2xl bg-[#F5FAF6] border border-[#DCE9DF] p-6 text-center text-sm text-[#53675D]">
+                No active alerts right now. Tap &ldquo;Check Alerts&rdquo; to scan live weather and official feeds.
               </div>
             ) : (
-              <div className="space-y-3">
-                {alerts.map((a) => (
-                  <div
-                    key={a.id}
-                    className={`rounded-2xl border p-4 space-y-2.5 ${SEVERITY_CARD[a.severity] || SEVERITY_CARD.MODERATE}`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold text-white">{a.title}</span>
-                          <RiskBadge level={a.severity} />
-                          <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-900/80 border border-slate-700 text-slate-200">
-                            {a.category}
-                          </span>
-                          {a.is_official && (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">
-                              Official Warning
-                            </span>
-                          )}
+              <div className="space-y-4">
+                {alerts.map((a) => {
+                  const spoken = `${a.title}. Where: ${a.location_name}. ${a.description}. Recommended actions: ${(a.precautions || []).join('. ')}`;
+                  return (
+                    <div
+                      key={a.id}
+                      className="rounded-3xl bg-[#F5FAF6] dark:bg-slate-900/75 border border-[#DCE9DF] dark:border-slate-700 p-5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3.5">
+                          <CategoryIllustration category={a.category} />
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-base font-display font-extrabold text-[#183A30] dark:text-white">
+                                {a.title}
+                              </span>
+                              <RiskBadge level={a.severity} />
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white border border-[#DCE9DF] text-[#183A30]">
+                                {a.category}
+                              </span>
+                            </div>
+                            <p className="text-xs font-bold mt-1 text-[#21865B]">
+                              {a.is_official
+                                ? `OFFICIAL GOVERNMENT WARNING — ${a.issuing_source}`
+                                : `WeatherGPT Advisory Estimate — ${a.issuing_source}`}
+                            </p>
+                          </div>
                         </div>
-                        <p className="text-xs text-slate-200 mt-1.5">{a.description}</p>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {speechSynthesisSupported && (
+                            <button
+                              type="button"
+                              onClick={() => speak(spoken, `alert-${a.id}`)}
+                              aria-label="Listen to alert"
+                              className="p-2.5 rounded-xl bg-white border border-[#DCE9DF] text-[#21865B] min-h-[44px]"
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => handleDismiss(a.id)}
+                            aria-label="Dismiss alert"
+                            className="p-2.5 rounded-xl bg-white border border-[#DCE9DF] text-[#53675D] hover:text-rose-600 min-h-[44px]"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                      <button
-                        onClick={() => handleDismiss(a.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-slate-900/60"
-                        title="Dismiss alert"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
 
-                    {a.precautions?.length > 0 && (
-                      <ul className="text-xs text-slate-300 space-y-1 pl-4 list-disc">
-                        {a.precautions.map((p, idx) => (
-                          <li key={idx}>{p}</li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pt-1">
-                      <span>Location: {a.location_name}</span>
-                      <span>Source: {a.issuing_source}</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> Issued: {new Date(a.issued_at).toLocaleString()}
-                      </span>
-                      {a.expires_at && (
-                        <span>Expires: {new Date(a.expires_at).toLocaleString()}</span>
-                      )}
+                      {/* Structured 4-question clarity block */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-white dark:bg-slate-900 rounded-2xl p-4 border border-[#DCE9DF] dark:border-slate-700">
+                        <div>
+                          <p className="text-xs font-bold uppercase text-[#53675D]">What is happening?</p>
+                          <p className="text-[#183A30] dark:text-slate-200 mt-0.5">{a.description}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold uppercase text-[#53675D]">Where is it happening?</p>
+                          <p className="text-[#183A30] dark:text-slate-200 mt-0.5 font-semibold">{a.location_name}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold uppercase text-[#53675D]">When is it valid?</p>
+                          <p className="text-[#183A30] dark:text-slate-200 mt-0.5 flex items-center gap-1 text-xs">
+                            <Clock className="w-3.5 h-3.5 text-[#21865B]" />
+                            From {new Date(a.issued_at).toLocaleString()}
+                            {a.expires_at ? ` until ${new Date(a.expires_at).toLocaleString()}` : ''}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold uppercase text-[#53675D]">What should I do?</p>
+                          <ul className="list-disc pl-4 text-xs text-[#183A30] dark:text-slate-200 mt-0.5 space-y-0.5">
+                            {(a.precautions || []).map((p, idx) => (
+                              <li key={idx}>{p}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
 
-          {/* Alert History */}
-          <div className="glass-card rounded-3xl p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <History className="w-4 h-4 text-cyan-300" />
+          <div className="wg-card rounded-3xl p-5 space-y-3">
+            <h3 className="text-sm font-display font-bold text-[#183A30] dark:text-white flex items-center gap-2">
+              <History className="w-4 h-4 text-[#21865B]" />
               Alert History
             </h3>
             {history.length === 0 ? (
-              <p className="text-xs text-slate-400">No historical alerts recorded yet.</p>
+              <p className="text-xs text-[#53675D]">No historical alerts recorded yet.</p>
             ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-64 overflow-y-auto">
                 {history.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-xl bg-slate-900/70 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+                    className="rounded-xl bg-[#F5FAF6] border border-[#DCE9DF] px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-white truncate">{item.title}</p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="font-bold text-[#183A30] truncate">{item.title}</p>
+                      <p className="text-[#53675D]">
                         {item.location_name} • {item.category} • {new Date(item.issued_at).toLocaleString()}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <RiskBadge level={item.severity} />
-                      {item.is_active ? (
-                        <span className="text-[11px] text-emerald-300">Active</span>
-                      ) : (
-                        <span className="text-[11px] text-slate-500">Dismissed</span>
-                      )}
-                    </div>
+                    <RiskBadge level={item.severity} />
                   </div>
                 ))}
               </div>
@@ -252,16 +308,16 @@ export function AlertsPage() {
           </div>
         </div>
 
-        {/* Threshold Configuration */}
-        <div className="glass-card rounded-3xl p-5 h-fit">
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-4">
-            <Sliders className="w-4 h-4 text-cyan-300" />
+        {/* Thresholds */}
+        <div className="wg-card rounded-3xl p-5 h-fit">
+          <h3 className="text-sm font-display font-bold text-[#183A30] dark:text-white flex items-center gap-2 mb-4">
+            <Sliders className="w-4 h-4 text-[#21865B]" />
             Alert Thresholds & Channels
           </h3>
           {prefs ? (
             <form onSubmit={handleSavePrefs} className="space-y-4 text-xs">
               <div>
-                <label className="block text-slate-300 mb-1">
+                <label className="block font-semibold text-[#183A30] dark:text-slate-200 mb-1">
                   Rain Probability Threshold ({prefs.rain_prob_threshold}%)
                 </label>
                 <input
@@ -270,12 +326,12 @@ export function AlertsPage() {
                   max="100"
                   value={prefs.rain_prob_threshold}
                   onChange={(e) => setPrefs({ ...prefs, rain_prob_threshold: e.target.value })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-[#21865B]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1">
+                <label className="block font-semibold text-[#183A30] dark:text-slate-200 mb-1">
                   High Temperature Threshold ({prefs.temperature_threshold_c}°C)
                 </label>
                 <input
@@ -284,12 +340,12 @@ export function AlertsPage() {
                   max="50"
                   value={prefs.temperature_threshold_c}
                   onChange={(e) => setPrefs({ ...prefs, temperature_threshold_c: e.target.value })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-[#21865B]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1">
+                <label className="block font-semibold text-[#183A30] dark:text-slate-200 mb-1">
                   Wind Speed Threshold ({prefs.wind_speed_threshold_kmh} km/h)
                 </label>
                 <input
@@ -298,36 +354,27 @@ export function AlertsPage() {
                   max="120"
                   value={prefs.wind_speed_threshold_kmh}
                   onChange={(e) => setPrefs({ ...prefs, wind_speed_threshold_kmh: e.target.value })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-[#21865B]"
                 />
               </div>
 
-              <div className="space-y-2 border-t border-slate-800 pt-3">
-                <label className="flex items-center justify-between text-slate-200 cursor-pointer">
+              <div className="space-y-2 border-t border-[#DCE9DF] pt-3">
+                <label className="flex items-center justify-between text-[#183A30] dark:text-slate-200 cursor-pointer min-h-[36px]">
                   <span>In-App Notifications</span>
                   <input
                     type="checkbox"
                     checked={prefs.in_app_notifications}
                     onChange={(e) => setPrefs({ ...prefs, in_app_notifications: e.target.checked })}
-                    className="accent-cyan-400"
+                    className="accent-[#21865B] w-4 h-4"
                   />
                 </label>
-                <label className="flex items-center justify-between text-slate-200 cursor-pointer">
+                <label className="flex items-center justify-between text-[#183A30] dark:text-slate-200 cursor-pointer min-h-[36px]">
                   <span>Browser Push Alerts</span>
                   <input
                     type="checkbox"
                     checked={prefs.browser_notifications}
                     onChange={(e) => setPrefs({ ...prefs, browser_notifications: e.target.checked })}
-                    className="accent-cyan-400"
-                  />
-                </label>
-                <label className="flex items-center justify-between text-slate-200 cursor-pointer">
-                  <span>Email Notifications (SMTP)</span>
-                  <input
-                    type="checkbox"
-                    checked={prefs.email_notifications}
-                    onChange={(e) => setPrefs({ ...prefs, email_notifications: e.target.checked })}
-                    className="accent-cyan-400"
+                    className="accent-[#21865B] w-4 h-4"
                   />
                 </label>
               </div>
@@ -335,14 +382,14 @@ export function AlertsPage() {
               <button
                 type="submit"
                 disabled={savingPrefs}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-semibold flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-xl bg-[#21865B] hover:bg-[#176645] text-white font-bold flex items-center justify-center gap-2 min-h-[48px]"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {savingPrefs ? 'Saving...' : 'Save Thresholds'}
               </button>
             </form>
           ) : (
-            <p className="text-xs text-slate-400">Loading preferences...</p>
+            <p className="text-xs text-[#53675D]">Loading preferences...</p>
           )}
         </div>
       </div>

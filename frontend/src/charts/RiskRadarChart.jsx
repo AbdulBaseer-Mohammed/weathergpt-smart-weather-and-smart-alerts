@@ -19,24 +19,24 @@ export function RiskRadarChart({ risks = [] }) {
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart cx="50%" cy="50%" outerRadius="74%" data={data}>
-          <PolarGrid stroke="rgba(148,163,184,0.22)" />
-          <PolarAngleAxis dataKey="subject" stroke="#cbd5e1" fontSize={12} />
-          <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#64748b" fontSize={10} />
+          <PolarGrid stroke="rgba(113,130,123,0.25)" />
+          <PolarAngleAxis dataKey="subject" stroke="#183A30" fontSize={12} />
+          <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#71827B" fontSize={10} />
           <Tooltip
             contentStyle={{
-              backgroundColor: 'rgba(8, 18, 41, 0.95)',
-              borderColor: 'rgba(34, 211, 238, 0.4)',
-              borderRadius: '12px',
-              color: '#f8fafc',
+              backgroundColor: '#FFFFFF',
+              borderColor: '#D9EAE0',
+              borderRadius: '14px',
+              color: '#183A30',
               fontSize: '12px',
             }}
           />
           <Radar
             name="Risk Score"
             dataKey="score"
-            stroke="#22d3ee"
-            fill="#0ea5e9"
-            fillOpacity={0.38}
+            stroke="#21865B"
+            fill="#75C8EA"
+            fillOpacity={0.45}
           />
         </RadarChart>
       </ResponsiveContainer>

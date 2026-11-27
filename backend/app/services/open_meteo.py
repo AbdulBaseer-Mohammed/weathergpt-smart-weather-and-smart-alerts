@@ -121,6 +121,7 @@ async def fetch_weather_bundle(
     admin1: str = "",
     timezone_str: str = "auto",
     hourly_hours: int = 48,
+    forecast_days: int = 7,
 ) -> Dict[str, Any]:
     """Fetch current conditions, hourly forecast, and 7-day forecast from Open-Meteo."""
     settings = get_settings()
@@ -142,10 +143,10 @@ async def fetch_weather_bundle(
             "uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max"
         ),
         "timezone": timezone_str or "auto",
-        "forecast_days": 7,
+        "forecast_days": min(16, max(1, forecast_days)),
     }
 
-    weather_cache_key = f"{round(latitude, 3)}:{round(longitude, 3)}:{hourly_hours}"
+    weather_cache_key = f"{round(latitude, 3)}:{round(longitude, 3)}:{hourly_hours}:{forecast_days}"
     now_ts = time.monotonic()
     cached_bundle = _WEATHER_CACHE.get(weather_cache_key)
     if cached_bundle and (now_ts - cached_bundle[0]) < _CACHE_TTL_SECONDS:
@@ -278,6 +279,7 @@ async def resolve_location_and_weather(
     latitude: Optional[float] = None,
     longitude: Optional[float] = None,
     hourly_hours: int = 48,
+    forecast_days: int = 7,
 ) -> Dict[str, Any]:
     """Resolve either coordinates or city name, then fetch live weather bundle."""
     if latitude is not None and longitude is not None:
@@ -286,6 +288,7 @@ async def resolve_location_and_weather(
             longitude=longitude,
             location_name=location or f"{latitude:.2f}, {longitude:.2f}",
             hourly_hours=hourly_hours,
+            forecast_days=forecast_days,
         )
 
     query = (location or "Hyderabad").strip()
@@ -304,4 +307,5 @@ async def resolve_location_and_weather(
         admin1=best["admin1"],
         timezone_str=best["timezone"],
         hourly_hours=hourly_hours,
+        forecast_days=forecast_days,
     )

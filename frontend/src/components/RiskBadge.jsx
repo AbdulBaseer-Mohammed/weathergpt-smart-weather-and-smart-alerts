@@ -1,8 +1,8 @@
 const STYLES = {
-  LOW: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
-  MODERATE: 'bg-amber-500/15 text-amber-300 border-amber-400/35',
-  HIGH: 'bg-orange-500/20 text-orange-300 border-orange-400/45',
-  SEVERE: 'bg-rose-500/20 text-rose-300 border-rose-400/50 animate-pulse',
+  LOW: 'bg-[#E9F7EF] text-[#21865B] border-[#21865B]/30 dark:bg-emerald-950/50 dark:text-emerald-300',
+  MODERATE: 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300',
+  HIGH: 'bg-orange-50 text-orange-800 border-orange-300 dark:bg-orange-950/50 dark:text-orange-300',
+  SEVERE: 'bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-950/50 dark:text-rose-300',
 };
 
 export function RiskBadge({ level = 'LOW', className = '' }) {

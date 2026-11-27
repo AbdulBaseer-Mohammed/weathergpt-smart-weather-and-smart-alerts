@@ -20,10 +20,11 @@ __pycache__/
 backend/.env
 frontend/.env
 
-# Frontend / Build outputs
+# Frontend / Mobile / Build outputs
 dist/
 dist-ssr/
 build/
+.expo/
 *.local
 
 # Local runtime databases & logs
