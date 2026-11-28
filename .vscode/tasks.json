@@ -1,0 +1,51 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start WeatherGPT Backend (FastAPI :8002)",
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
+      "command": ".\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8002 --reload",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Start WeatherGPT Frontend (Vite :5173)",
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend",
+        "env": {
+          "VITE_API_TARGET": "http://127.0.0.1:8002",
+          "VITE_PORT": "5173"
+        }
+      },
+      "command": "npm.cmd run dev",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Start WeatherGPT (Backend + Frontend)",
+      "dependsOn": [
+        "Start WeatherGPT Backend (FastAPI :8002)",
+        "Start WeatherGPT Frontend (Vite :5173)"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run WeatherGPT Backend Tests (pytest)",
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
+      "command": ".\\.venv\\Scripts\\pytest.exe -v",
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}
