@@ -27,9 +27,12 @@ def get_db() -> Generator:
 
 
 def init_db() -> None:
-    """Create database tables and apply additive WeatherGPT 2.0 migrations."""
+    """Create database tables, apply additive migrations, and seed default plans."""
     from app.database.migrate import apply_schema_migrations
-    from app.models import models  # noqa: F401
+    from app.models import models, payment_models  # noqa: F401
+    from app.services.razorpay_service import seed_default_plans
 
     Base.metadata.create_all(bind=engine)
     apply_schema_migrations(engine)
+    with SessionLocal() as db:
+        seed_default_plans(db)

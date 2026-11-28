@@ -16,6 +16,7 @@ export function AuthPage() {
     full_name: '',
     default_location: 'Hyderabad',
     preferred_language: 'en',
+    role: 'consumer',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -196,6 +197,17 @@ export function AuthPage() {
                       <option value="en">English</option>
                       <option value="hi">हिन्दी (Hindi)</option>
                       <option value="te">తెలుగు (Telugu)</option>
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-xs font-semibold text-[#183A30] dark:text-slate-200 mb-1.5">Account Type</label>
+                    <select
+                      value={form.role}
+                      onChange={(e) => setForm({ ...form, role: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#F7FBF8] dark:bg-slate-900 border border-[#D9EAE0] dark:border-slate-700 text-sm text-[#183A30] dark:text-white"
+                    >
+                      <option value="consumer">Consumer (Personal / Family / Travelers)</option>
+                      <option value="farmer">Farmer (Free Agricultural Advisory Mode)</option>
                     </select>
                   </div>
                 </div>

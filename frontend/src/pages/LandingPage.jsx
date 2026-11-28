@@ -1,30 +1,34 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   AlarmClock,
-  AlertOctagon,
   ArrowRight,
   Bot,
   Calendar,
   Check,
   ChevronDown,
   CloudLightning,
+  CloudRain,
   Crown,
   Globe,
-  MapPin,
   Search,
   ShieldCheck,
   Sparkles,
   Sun,
+  Thermometer,
   Users,
+  Wind,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWeather } from '../context/WeatherContext';
 import { DynamicWeatherBackground } from '../components/DynamicWeatherBackground';
-import { WeatherScene3D } from '../components/WeatherScene3D';
+import { WeatherGlobe3D } from '../components/WeatherGlobe3D';
 import { WeatherHero } from '../components/WeatherHero';
 import { LocalLanguageSelector } from '../components/LocalLanguageSelector';
 import { PremiumFeatureCard } from '../components/PremiumFeatureCard';
+import { FloatingAIAssistant } from '../components/FloatingAIAssistant';
+import { getSimpleWeatherPhrase } from '../theme/tokens';
 import { weatherApi } from '../services/api';
 
 const AUDIENCES = [
@@ -56,12 +60,17 @@ const SEO_CITIES = ['Hyderabad', 'Vijayawada', 'Mumbai', 'Bengaluru', 'Delhi', '
 
 export function LandingPage() {
   const { isAuthenticated } = useAuth();
-  const { weatherBundle, activeEnvironment, selectLocation, loadingWeather } = useWeather();
+  const { weatherBundle, riskAnalysis, activeEnvironment, language, selectLocation, loadingWeather } =
+    useWeather();
   const navigate = useNavigate();
 
   const [cityQuery, setCityQuery] = useState('');
   const [cityResults, setCityResults] = useState([]);
   const [openFaq, setOpenFaq] = useState(0);
+  const [orbOpen, setOrbOpen] = useState(false);
+
+  const cur = weatherBundle?.current;
+  const aiInsight = cur ? getSimpleWeatherPhrase(cur, language) : 'Fetching live Open-Meteo telemetry...';
 
   const handlePublicSearch = async (e) => {
     e.preventDefault();
@@ -88,8 +97,8 @@ export function LandingPage() {
               <span className="font-display font-extrabold text-lg text-[#183A30] dark:text-white">
                 WeatherGPT
               </span>
-              <p className="text-[11px] text-[#71827B] dark:text-slate-400">
-                Weather Smarter. Plan Better. Live Better.
+              <p className="text-[11px] text-[#53675D] dark:text-slate-400">
+                Understand Weather. Predict Possibilities. Protect Tomorrow.
               </p>
             </div>
           </Link>
@@ -115,36 +124,36 @@ export function LandingPage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-20">
-        {/* 1. HERO WITH 3D WEATHER SCENE */}
+        {/* 1. FUTURISTIC 3D DIGITAL GLOBE HERO */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6 space-y-5">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#E9F7EF] text-[#21865B] text-xs font-bold">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E9F7EF] text-[#21865B] text-xs font-bold border border-[#DCE9DF]">
               <Sparkles className="w-3.5 h-3.5" />
-              WeatherGPT 3.0 • Web, Android & iOS
+              WeatherGPT • Understand Weather. Predict Possibilities. Protect Tomorrow.
             </span>
             <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-[#183A30] dark:text-white leading-tight">
-              Your Weather. Your Plans. Your Intelligent Assistant.
+              Weather Intelligence for a Smarter Tomorrow.
             </h1>
-            <p className="text-base text-[#71827B] dark:text-slate-300 leading-relaxed">
-              Discover real-time weather, get intelligent alerts and make better everyday decisions with WeatherGPT.
+            <p className="text-base text-[#30483C] dark:text-slate-300 leading-relaxed">
+              Experience intelligent weather forecasting, personalized alerts and smarter everyday decisions with WeatherGPT.
             </p>
 
             {/* Public City Lookup Bar */}
             <form onSubmit={handlePublicSearch} className="flex flex-wrap gap-2">
               <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 text-[#71827B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#53675D] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={cityQuery}
                   onChange={(e) => setCityQuery(e.target.value)}
-                  placeholder="Check any city or district (no signup required)..."
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-[#D9EAE0] dark:border-slate-700 text-sm text-[#183A30] dark:text-white focus:border-[#21865B] focus:outline-none shadow-sm"
+                  placeholder="Enter any city or village (no signup needed)..."
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-white/95 dark:bg-slate-900 border border-[#DCE9DF] dark:border-slate-700 text-sm text-[#183A30] dark:text-white focus:border-[#21865B] focus:outline-none shadow-sm min-h-[48px]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loadingWeather}
-                className="px-5 py-3 rounded-2xl bg-[#21865B] hover:bg-[#176645] text-white font-semibold text-sm shadow-sm"
+                className="px-5 py-3 rounded-2xl bg-[#21865B] hover:bg-[#176645] text-white font-bold text-sm shadow-sm min-h-[48px]"
               >
                 Check My Weather
               </button>
@@ -156,7 +165,7 @@ export function LandingPage() {
                   <button
                     key={i}
                     onClick={() => selectLocation(c)}
-                    className="px-2.5 py-1 rounded-full bg-white border border-[#D9EAE0] text-xs text-[#183A30] hover:border-[#21865B]"
+                    className="px-3 py-1.5 rounded-full bg-white border border-[#DCE9DF] text-xs font-semibold text-[#183A30] hover:border-[#21865B]"
                   >
                     {c.name}, {c.admin1 || c.country}
                   </button>
@@ -165,24 +174,103 @@ export function LandingPage() {
             )}
 
             <div className="flex flex-wrap gap-3 pt-1">
-              <a
-                href="#live-preview"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#EAF5FC] text-[#183A30] font-semibold text-sm border border-[#75C8EA]/50"
-              >
-                Explore WeatherGPT <ArrowRight className="w-4 h-4" />
-              </a>
               <button
-                onClick={() => navigate(isAuthenticated ? '/host' : '/auth')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#21865B] font-semibold text-sm border border-[#21865B]/30 hover:bg-[#E9F7EF]"
+                type="button"
+                onClick={() => navigate(isAuthenticated ? '/dashboard' : '/auth')}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#EAF5FC] text-[#183A30] font-bold text-sm border border-[#75C8EA]/60 min-h-[48px]"
               >
-                Explore Host Mode
+                Explore WeatherGPT <ArrowRight className="w-4 h-4 text-[#21865B]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrbOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#21865B] font-bold text-sm border border-[#21865B]/35 hover:bg-[#E9F7EF] min-h-[48px]"
+              >
+                <Bot className="w-4 h-4" /> Ask AI Assistant
               </button>
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="wg-card rounded-[2rem] p-4 bg-gradient-to-br from-white via-[#F7FBF8] to-[#EAF5FC] dark:from-[#132622] dark:to-[#152B38]">
-              <WeatherScene3D environment={activeEnvironment} className="h-72 sm:h-80 w-full" />
+          {/* Right Side: Interactive 3D Weather Globe + Live Floating API Cards */}
+          <div className="lg:col-span-6 relative">
+            <div className="wg-card rounded-[2rem] p-4 sm:p-5 relative overflow-hidden">
+              <div className="h-[340px] sm:h-[410px] w-full">
+                <WeatherGlobe3D environment={activeEnvironment} interactive className="w-full h-full" />
+              </div>
+
+              {/* Floating Live API Telemetry Cards */}
+              {cur && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-2xl bg-white/90 dark:bg-slate-900/85 border border-[#DCE9DF] p-3 backdrop-blur-md"
+                  >
+                    <p className="text-[11px] font-bold text-[#53675D] flex items-center gap-1">
+                      <Thermometer className="w-3.5 h-3.5 text-[#21865B]" /> Temp
+                    </p>
+                    <p className="font-display text-xl font-extrabold text-[#183A30] dark:text-white mt-0.5">
+                      {cur.temperature_c ?? '--'}°C
+                    </p>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.05 }}
+                    className="rounded-2xl bg-white/90 dark:bg-slate-900/85 border border-[#DCE9DF] p-3 backdrop-blur-md"
+                  >
+                    <p className="text-[11px] font-bold text-[#53675D] flex items-center gap-1">
+                      <CloudRain className="w-3.5 h-3.5 text-[#75C8EA]" /> Rain Prob
+                    </p>
+                    <p className="font-display text-xl font-extrabold text-[#183A30] dark:text-white mt-0.5">
+                      {cur.rain_probability ?? 0}%
+                    </p>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 }}
+                    className="rounded-2xl bg-white/90 dark:bg-slate-900/85 border border-[#DCE9DF] p-3 backdrop-blur-md"
+                  >
+                    <p className="text-[11px] font-bold text-[#53675D] flex items-center gap-1">
+                      <Wind className="w-3.5 h-3.5 text-[#21865B]" /> Wind
+                    </p>
+                    <p className="font-display text-xl font-extrabold text-[#183A30] dark:text-white mt-0.5">
+                      {cur.wind_speed_kmh ?? '--'} <span className="text-xs font-normal">km/h</span>
+                    </p>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15 }}
+                    className="rounded-2xl bg-white/90 dark:bg-slate-900/85 border border-[#DCE9DF] p-3 backdrop-blur-md"
+                  >
+                    <p className="text-[11px] font-bold text-[#53675D] flex items-center gap-1">
+                      <Sun className="w-3.5 h-3.5 text-amber-500" /> Sky
+                    </p>
+                    <p className="font-display text-sm font-extrabold text-[#183A30] dark:text-white mt-1 truncate">
+                      {cur.condition_text}
+                    </p>
+                  </motion.div>
+                </div>
+              )}
+
+              {/* AI Weather Insight Banner */}
+              {cur && (
+                <div className="mt-2.5 rounded-2xl bg-[#E9F7EF]/95 border border-[#40A875]/35 px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-[#183A30]">
+                    <strong className="text-[#21865B]">AI Insight ({cur.location_name}):</strong> {aiInsight}
+                  </span>
+                  {riskAnalysis && (
+                    <span className="shrink-0 px-2 py-0.5 rounded-full bg-white text-[#21865B] font-bold border border-[#DCE9DF]">
+                      Risk: {riskAnalysis.overall_level}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -394,6 +482,7 @@ export function LandingPage() {
           </div>
         </footer>
       </main>
+      <FloatingAIAssistant openExternal={orbOpen} onOpenChange={setOrbOpen} />
     </DynamicWeatherBackground>
   );
 }

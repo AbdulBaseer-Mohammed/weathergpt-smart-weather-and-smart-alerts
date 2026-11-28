@@ -51,12 +51,15 @@
 }
 
 .wg-card {
-  background-color: var(--wg-surface);
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--wg-border);
-  box-shadow: 0 6px 22px rgba(24, 58, 48, 0.05);
+  box-shadow: 0 8px 26px rgba(24, 58, 48, 0.06);
 }
 
 .dark .wg-card {
+  background-color: rgba(19, 38, 34, 0.88);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 

@@ -7,6 +7,8 @@ import { WeatherIcon } from '../components/WeatherIcon';
 import { getSimpleWeatherPhrase } from '../theme/tokens';
 import { LocalLanguageSelector } from '../components/LocalLanguageSelector';
 
+import { ConsumerBillingSection } from '../components/ConsumerBillingSection';
+
 export function CustomerModePage() {
   const { activeLocation, weatherBundle, alerts, language, selectLocation } = useWeather();
   const { isListening, speechRecognitionSupported, startListening } = useSpeech(language);
@@ -144,6 +146,9 @@ export function CustomerModePage() {
           ))
         )}
       </div>
+
+      {/* Consumer-Only Subscription & Upgrade */}
+      <ConsumerBillingSection compact />
     </div>
   );
 }

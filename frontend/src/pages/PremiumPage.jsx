@@ -13,6 +13,8 @@ import { weatherApi } from '../services/api';
 import { useWeather } from '../context/WeatherContext';
 import { PremiumFeatureCard } from '../components/PremiumFeatureCard';
 
+import { ConsumerBillingSection } from '../components/ConsumerBillingSection';
+
 export function PremiumPage() {
   const { savedLocations } = useWeather();
   const [comparisons, setComparisons] = useState([]);
@@ -102,6 +104,9 @@ export function PremiumPage() {
           description="Interactive 24-hour and 7-day trend comparisons designed for professionals and event hosts."
         />
       </div>
+
+      {/* Consumer-Only Razorpay Plans, Checkout & Billing History */}
+      <ConsumerBillingSection />
     </div>
   );
 }

@@ -57,3 +57,18 @@ def get_optional_user(
     except (TypeError, ValueError):
         return None
     return db.query(User).filter(User.id == user_id, User.is_active.is_(True)).first()
+
+
+def require_consumer_user(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Enforce strictly consumer-only one-way payment access."""
+    if (current_user.role or "consumer").lower() != "consumer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Consumer account required. Farmers and non-consumer roles "
+                "do not have access to payment or subscription checkout."
+            ),
+        )
+    return current_user

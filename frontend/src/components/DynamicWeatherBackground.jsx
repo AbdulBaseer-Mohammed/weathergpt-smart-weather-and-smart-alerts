@@ -1,31 +1,21 @@
 import { useMemo } from 'react';
 import { ENVIRONMENT_STYLES } from '../theme/tokens';
 import { useWeather } from '../context/WeatherContext';
+import { WeatherGlobe3D } from './WeatherGlobe3D';
 
-export function DynamicWeatherBackground({ children, environmentOverride }) {
-  const { activeEnvironment, colorMode, animationsEnabled } = useWeather();
+export function DynamicWeatherBackground({ children, environmentOverride, showGlobe = true }) {
+  const { activeEnvironment, colorMode, animationsEnabled, lightweightMode } = useWeather();
   const env = environmentOverride || activeEnvironment || 'sunny';
   const styleCfg = ENVIRONMENT_STYLES[env] || ENVIRONMENT_STYLES.sunny;
   const isDark = colorMode === 'dark';
 
   const raindrops = useMemo(
     () =>
-      Array.from({ length: 18 }, (_, idx) => ({
+      Array.from({ length: 16 }, (_, idx) => ({
         id: idx,
-        left: `${(idx * 5.7) % 100}%`,
-        delay: `${(idx % 6) * 0.45}s`,
-        duration: `${1.4 + (idx % 4) * 0.35}s`,
-      })),
-    []
-  );
-
-  const stars = useMemo(
-    () =>
-      Array.from({ length: 22 }, (_, idx) => ({
-        id: idx,
-        left: `${(idx * 9.1 + 4) % 96}%`,
-        top: `${(idx * 7.3 + 5) % 45}%`,
-        size: idx % 3 === 0 ? 3 : 2,
+        left: `${(idx * 6.2) % 100}%`,
+        delay: `${(idx % 5) * 0.45}s`,
+        duration: `${1.5 + (idx % 3) * 0.35}s`,
       })),
     []
   );
@@ -41,22 +31,16 @@ export function DynamicWeatherBackground({ children, environmentOverride }) {
         env === 'night' && !isDark ? 'text-white' : ''
       }`}
     >
-      {/* Subtle atmospheric layer */}
+      {/* Fixed non-blocking 3D Digital Weather Globe + Atmospheric Background */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        {(env === 'sunny' || env === 'fresh-green' || env === 'clear-sky') && (
-          <>
-            <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#75C8EA]/20 blur-3xl" />
-            <div className="absolute top-1/3 -left-24 w-80 h-80 rounded-full bg-[#21865B]/10 blur-3xl" />
-          </>
+        {showGlobe && !lightweightMode && (
+          <div className="absolute -right-24 sm:-right-16 top-10 w-[420px] h-[420px] sm:w-[620px] sm:h-[620px] opacity-35 dark:opacity-45">
+            <WeatherGlobe3D environment={env} interactive={false} className="w-full h-full" />
+          </div>
         )}
 
-        {(env === 'cloudy' || env === 'rainy' || env === 'storm') && (
-          <div
-            className={`absolute top-12 right-12 w-72 h-24 rounded-full bg-white/45 blur-2xl ${
-              animationsEnabled ? 'animate-wg-cloud' : ''
-            }`}
-          />
-        )}
+        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#E9F7EF]/80 dark:bg-[#21865B]/15 blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-80 h-80 rounded-full bg-[#EAF5FC]/80 dark:bg-[#75C8EA]/10 blur-3xl" />
 
         {(env === 'rainy' || env === 'storm') &&
           animationsEnabled &&
@@ -68,20 +52,7 @@ export function DynamicWeatherBackground({ children, environmentOverride }) {
                 animationDelay: drop.delay,
                 animationDuration: drop.duration,
               }}
-              className="animate-wg-rain absolute top-0 w-[1.5px] h-6 rounded-full bg-[#75C8EA]/50"
-            />
-          ))}
-
-        {env === 'storm' && (
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-700/10 via-transparent to-transparent" />
-        )}
-
-        {env === 'night' &&
-          stars.map((s) => (
-            <span
-              key={s.id}
-              style={{ left: s.left, top: s.top, width: s.size, height: s.size }}
-              className="absolute rounded-full bg-indigo-100/70"
+              className="animate-wg-rain absolute top-0 w-[1.5px] h-6 rounded-full bg-[#75C8EA]/45"
             />
           ))}
       </div>

@@ -26,6 +26,7 @@ def register_user(payload: UserRegister, db: Session = Depends(get_db)):
         hashed_password=hash_password(payload.password),
         preferred_language=payload.preferred_language,
         default_location=payload.default_location.strip(),
+        role=payload.role,
     )
     db.add(user)
     db.flush()

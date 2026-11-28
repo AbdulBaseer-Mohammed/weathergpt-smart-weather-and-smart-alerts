@@ -10,6 +10,7 @@ class UserRegister(BaseModel):
     password: str = Field(..., min_length=6, max_length=128)
     preferred_language: str = Field(default="en", pattern="^(en|hi|te)$")
     default_location: str = Field(default="Hyderabad", min_length=1, max_length=150)
+    role: str = Field(default="consumer", pattern="^(consumer|farmer)$")
 
 
 class UserLogin(BaseModel):
@@ -25,6 +26,7 @@ class UserResponse(BaseModel):
     full_name: str
     preferred_language: str
     default_location: str
+    role: str = "consumer"
     is_active: bool
     created_at: datetime
 

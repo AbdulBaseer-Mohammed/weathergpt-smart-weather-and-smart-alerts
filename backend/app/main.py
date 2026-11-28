@@ -11,6 +11,7 @@ from app.api import (
     locations,
     monitoring,
     notifications_v2,
+    payments,
     planner,
     plans,
     risk,
@@ -67,6 +68,7 @@ app.include_router(monitoring.router)
 app.include_router(alarms.router)
 app.include_router(notifications_v2.router)
 app.include_router(planner.router)
+app.include_router(payments.router)
 
 
 @app.get("/api/health", tags=["System"])

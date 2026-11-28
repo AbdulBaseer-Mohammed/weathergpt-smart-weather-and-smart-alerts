@@ -125,4 +125,19 @@ export const plannerApi = {
   emergency: (location) => api.get('/api/planner/emergency', { params: location ? { location } : {} }).then((r) => r.data),
 };
 
+export const subscriptionsApi = {
+  plans: () => api.get('/api/subscriptions/plans').then((r) => r.data),
+  current: () => api.get('/api/subscriptions/current').then((r) => r.data),
+};
+
+export const paymentsApi = {
+  createOrder: (planCode) =>
+    api.post('/api/payments/create-order', { plan_code: planCode }).then((r) => r.data),
+  verify: (payload) =>
+    api.post('/api/payments/verify', payload).then((r) => r.data),
+  recordOutcome: (payload) =>
+    api.post('/api/payments/checkout-outcome', payload).then((r) => r.data),
+  history: () => api.get('/api/payments/history').then((r) => r.data),
+};
+
 export default api;

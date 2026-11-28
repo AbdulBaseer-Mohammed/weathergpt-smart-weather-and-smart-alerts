@@ -5,9 +5,20 @@ from sqlalchemy.engine import Engine
 def apply_schema_migrations(engine: Engine) -> None:
     """
     Safely apply additive column migrations on existing SQLite or PostgreSQL
-    databases so WeatherGPT 1.x databases upgrade cleanly to 2.0 without data loss.
+    databases so WeatherGPT databases upgrade cleanly without data loss.
     """
     inspector = inspect(engine)
+
+    # 1. Consumer-only role column on users (backward-compatible default: 'consumer')
+    if inspector.has_table("users"):
+        user_cols = {col["name"] for col in inspector.get_columns("users")}
+        if "role" not in user_cols:
+            with engine.begin() as conn:
+                conn.execute(
+                    text("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'consumer'")
+                )
+
+    # 2. WeatherGPT 2.0 notification_history additive columns
     if not inspector.has_table("notification_history"):
         return
 

@@ -29,6 +29,7 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     preferred_language = Column(String(10), default="en", nullable=False)
     default_location = Column(String(150), default="Hyderabad", nullable=False)
+    role = Column(String(20), default="consumer", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
