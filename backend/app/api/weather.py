@@ -13,6 +13,8 @@ from app.schemas.schemas import (
     LocationSearchItem,
     WeatherBundleResponse,
 )
+from app.services.air_quality import fetch_live_aqi
+from app.services.city_visual_service import CURATED_STATE_SCENERY, CityVisualService
 from app.services.open_meteo import (
     LocationNotFoundError,
     WeatherAPIUnavailableError,
@@ -130,3 +132,61 @@ async def get_full_forecast(
         "fetched_at": bundle["fetched_at"],
         "source": bundle["source"],
     }
+
+
+@router.get("/city-identity")
+async def get_city_visual_identity(
+    location: str = Query(default="Hyderabad", min_length=1, max_length=120),
+    lat: Optional[float] = Query(default=None),
+    lon: Optional[float] = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    """Resolve city/state geographic identity, landmark name, and verified Wikimedia photo."""
+    return await CityVisualService.resolve_city_visual(
+        db=db,
+        location_query=location,
+        latitude=lat,
+        longitude=lon,
+    )
+
+
+@router.get("/aqi")
+async def get_live_aqi_endpoint(
+    location: Optional[str] = Query(default=None),
+    lat: Optional[float] = Query(default=None),
+    lon: Optional[float] = Query(default=None),
+    user: Optional[User] = Depends(get_optional_user),
+):
+    """Fetch live CPCB-aligned Air Quality Index (PM2.5, PM10, dominant pollutant) via Open-Meteo AQI."""
+    target = (location or (user.default_location if user else "Hyderabad")).strip()
+    norm = target.lower()
+    resolved_name = target
+    country = ""
+    latitude = lat
+    longitude = lon
+
+    if latitude is None or longitude is None:
+        if norm in CURATED_STATE_SCENERY:
+            st = CURATED_STATE_SCENERY[norm]
+            resolved_name = st["location_name"]
+            country = st["country"]
+            latitude = st["lat"]
+            longitude = st["lon"]
+        else:
+            matches = await search_locations(query=target, count=1)
+            if not matches:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Location '{target}' was not found for AQI lookup.",
+                )
+            resolved_name = matches[0]["name"]
+            country = matches[0].get("country", "")
+            latitude = matches[0]["latitude"]
+            longitude = matches[0]["longitude"]
+
+    return await fetch_live_aqi(
+        latitude=latitude,
+        longitude=longitude,
+        location_name=resolved_name,
+        country=country,
+    )

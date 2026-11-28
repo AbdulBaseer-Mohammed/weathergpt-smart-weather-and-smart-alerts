@@ -297,6 +297,20 @@ async def resolve_location_and_weather(
         )
 
     query = (location or "Hyderabad").strip()
+    from app.services.city_visual_service import CURATED_STATE_SCENERY
+
+    if query.lower() in CURATED_STATE_SCENERY:
+        st = CURATED_STATE_SCENERY[query.lower()]
+        return await fetch_weather_bundle(
+            latitude=st["lat"],
+            longitude=st["lon"],
+            location_name=st["location_name"],
+            country=st["country"],
+            admin1=st["location_name"],
+            hourly_hours=hourly_hours,
+            forecast_days=forecast_days,
+        )
+
     matches = await search_locations(query, count=3)
     if not matches:
         raise LocationNotFoundError(

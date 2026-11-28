@@ -18,6 +18,7 @@ import { useWeather } from '../context/WeatherContext';
 import { useSpeech } from '../hooks/useSpeech';
 import { WeatherScene3D } from '../components/WeatherScene3D';
 import { WeatherIcon } from '../components/WeatherIcon';
+import { CityIdentityHero } from '../components/CityIdentityHero';
 import { LocalLanguageSelector } from '../components/LocalLanguageSelector';
 import { getGreeting, getSimpleWeatherPhrase } from '../theme/tokens';
 
@@ -105,10 +106,9 @@ export function DashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#132622] p-1 rounded-2xl border border-[#DCE9DF] dark:border-slate-700">
           {[
-            ['general', 'General', '/dashboard'],
+            ['general', 'City Weather', '/dashboard'],
             ['farmer', 'Farmer Mode', '/farmer'],
             ['customer', 'Simple View', '/customer'],
-            ['host', 'Host Mode', '/host'],
           ].map(([id, label, path]) => (
             <button
               key={id}
@@ -162,86 +162,53 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Main Accessible Home Weather Card */}
-      <div className="wg-card rounded-[2rem] p-6 sm:p-8 space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-7 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-extrabold tracking-wide text-[#21865B] uppercase">
-                {greeting}
-              </span>
-              <button
-                onClick={() => loadWeatherData({ location: activeLocation })}
-                disabled={loadingWeather}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F5FAF6] border border-[#DCE9DF] text-xs font-bold text-[#183A30] min-h-[40px]"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 text-[#21865B] ${loadingWeather ? 'animate-spin' : ''}`} />
-                Refresh
-              </button>
+      {/* City Identity Landmark Photograph + CPCB AQI + Floating Weather Hero */}
+      <CityIdentityHero />
+
+      {/* Voice Assistant Advice & Quick Speech Summary Bar */}
+      {current && (
+        <div className="wg-card rounded-3xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="p-3 rounded-2xl bg-[#E9F7EF] text-[#21865B] shrink-0">
+              <Volume2 className="w-6 h-6" />
             </div>
+            <div>
+              <p className="text-xs font-extrabold tracking-wide text-[#21865B] uppercase">
+                {greeting} • {current.location_name}
+              </p>
+              <p className="text-base font-bold text-[#183A30] dark:text-white mt-0.5">
+                {simpleAdvice}
+              </p>
+            </div>
+          </div>
 
-            {current ? (
-              <>
-                <div className="flex items-center gap-4">
-                  <div className="p-3.5 rounded-3xl bg-[#EAF5FC]">
-                    <WeatherIcon code={current.weather_code} isDay={current.is_day} className="w-14 h-14" />
-                  </div>
-                  <div>
-                    <p className="text-base font-bold text-[#53675D] dark:text-slate-300">
-                      {current.location_name}
-                    </p>
-                    <p className="font-display text-5xl sm:text-6xl font-extrabold text-[#183A30] dark:text-white leading-none mt-1">
-                      {current.temperature_c ?? '--'}°C
-                    </p>
-                  </div>
-                </div>
-
-                <p className="text-lg font-bold text-[#183A30] dark:text-white">
-                  Today&apos;s weather is {current.condition_text.toLowerCase()}.
-                </p>
-
-                <div className="rounded-2xl bg-[#E9F7EF] dark:bg-[#16362C] border border-[#DCE9DF] dark:border-[#234239] p-4 flex items-center justify-between gap-3">
-                  <p className="text-base font-semibold text-[#183A30] dark:text-white">
-                    {simpleAdvice}
-                  </p>
-                  {speechSynthesisSupported && (
-                    <button
-                      type="button"
-                      onClick={() => speak(spokenSummary, 'easy-home')}
-                      aria-label="Listen to today's weather summary"
-                      className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white text-[#21865B] font-bold text-xs border border-[#DCE9DF] min-h-[48px]"
-                    >
-                      <Volume2 className="w-5 h-5" />
-                      Listen
-                    </button>
-                  )}
-                </div>
-              </>
-            ) : (
-              <p className="text-base text-[#53675D] py-6">Loading weather for {activeLocation}...</p>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {speechSynthesisSupported && (
+              <button
+                type="button"
+                onClick={() => speak(spokenSummary, 'easy-home')}
+                aria-label="Listen to today's weather summary"
+                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-[#EAF5FC] text-[#183A30] font-bold text-xs border border-[#75C8EA]/50 min-h-[48px]"
+              >
+                <Volume2 className="w-4 h-4 text-[#21865B]" />
+                Listen
+              </button>
             )}
-
-            {/* Prominent Voice Assistant CTA */}
             <button
               type="button"
               onClick={handleVoiceTap}
-              className={`w-full py-4 px-5 rounded-2xl font-display font-extrabold text-base flex items-center justify-center gap-3 transition-colors min-h-[56px] ${
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-display font-extrabold text-sm transition-colors min-h-[48px] ${
                 isListening
                   ? 'bg-rose-600 text-white'
                   : 'bg-[#21865B] hover:bg-[#176645] text-white shadow-sm'
               }`}
             >
-              <Mic className="w-6 h-6" />
-              {isListening ? 'Listening... Speak Your Question' : 'Speak to WeatherGPT'}
+              <Mic className="w-5 h-5" />
+              {isListening ? 'Listening... Speak Now' : 'Speak to WeatherGPT'}
             </button>
           </div>
-
-          {/* Real 3D Green Landscape Scene */}
-          <div className="lg:col-span-5">
-            <WeatherScene3D environment={activeEnvironment} variant="landscape" className="h-64 sm:h-72 w-full" />
-          </div>
         </div>
-      </div>
+      )}
 
       {/* Clear Weather Alert Indicator (Never Color-Only) */}
       <button

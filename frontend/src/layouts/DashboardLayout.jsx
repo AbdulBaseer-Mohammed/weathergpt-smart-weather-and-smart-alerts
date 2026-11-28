@@ -66,7 +66,6 @@ export function DashboardLayout() {
     { to: '/dashboard', label: t(language, 'nav.dashboard'), icon: LayoutDashboard },
     { to: '/farmer', label: t(language, 'nav.farmer'), icon: Tractor },
     { to: '/customer', label: 'Customer View', icon: Smile },
-    { to: '/host', label: 'Host Mode', icon: Briefcase },
     { to: '/live', label: t(language, 'nav.live'), icon: Radio },
     { to: '/forecast', label: t(language, 'nav.forecast'), icon: CalendarDays },
     { to: '/my-day', label: t(language, 'nav.myDay'), icon: Sun },
@@ -174,7 +173,7 @@ export function DashboardLayout() {
             </button>
           </div>
 
-          {/* Host / Customer Quick Switch */}
+          {/* Customer / Farmer Mode Quick Switch */}
           <div className="px-4 pt-3">
             <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F7FBF8] dark:bg-slate-900 border border-[#D9EAE0] dark:border-slate-700 text-xs">
               <button
@@ -192,16 +191,16 @@ export function DashboardLayout() {
               </button>
               <button
                 onClick={() => {
-                  setExperienceMode('host');
-                  navigate('/host');
+                  setExperienceMode('farmer');
+                  navigate('/farmer');
                 }}
                 className={`py-1.5 rounded-lg font-semibold transition-colors ${
-                  experienceMode === 'host'
+                  experienceMode === 'farmer'
                     ? 'bg-[#21865B] text-white'
                     : 'text-[#71827B] dark:text-slate-300'
                 }`}
               >
-                Host Mode
+                Farmer Mode
               </button>
             </div>
           </div>

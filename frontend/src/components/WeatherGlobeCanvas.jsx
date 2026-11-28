@@ -460,7 +460,6 @@ function FuturisticSceneRig({ environment, visualState, animated, interactive, p
         windSpeedKmh={visualState?.windSpeedKmh ?? 12}
       />
 
-      <TerrainLandscape environment={environment} />
       <SunAndHeatHaze environment={environment} animated={animated} />
 
       {/* Moving 3D Clouds adjusted by real condition */}

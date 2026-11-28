@@ -40,6 +40,8 @@ export function WeatherProvider({ children }) {
 
   const [weatherBundle, setWeatherBundle] = useState(null);
   const [riskAnalysis, setRiskAnalysis] = useState(null);
+  const [cityIdentity, setCityIdentity] = useState(null);
+  const [aqiData, setAqiData] = useState(null);
   const [savedLocations, setSavedLocations] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -142,13 +144,20 @@ export function WeatherProvider({ children }) {
 
       setLoadingWeather(true);
       setWeatherError('');
+      // Clear previous city identity & AQI immediately so old city never lingers during city switch
+      setCityIdentity(null);
+      setAqiData(null);
       try {
-        const [bundle, risk] = await Promise.all([
+        const [bundle, risk, identity, aqi] = await Promise.all([
           weatherApi.forecast(params),
           riskApi.analyze(params),
+          weatherApi.cityIdentity(params).catch(() => null),
+          weatherApi.aqi(params).catch(() => null),
         ]);
         setWeatherBundle(bundle);
         setRiskAnalysis(risk);
+        if (identity) setCityIdentity(identity);
+        if (aqi) setAqiData(aqi);
         if (bundle?.current?.location_name) {
           setActiveLocation(bundle.current.location_name);
         }
@@ -290,6 +299,8 @@ export function WeatherProvider({ children }) {
         visualWeatherState,
         weatherBundle,
         riskAnalysis,
+        cityIdentity,
+        aqiData,
         savedLocations,
         alerts,
         notifications,

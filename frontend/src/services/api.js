@@ -41,6 +41,8 @@ export const weatherApi = {
   current: (params) => api.get('/api/weather/current', { params }).then((r) => r.data),
   hourly: (params) => api.get('/api/weather/hourly', { params }).then((r) => r.data),
   forecast: (params) => api.get('/api/weather/forecast', { params }).then((r) => r.data),
+  cityIdentity: (params) => api.get('/api/weather/city-identity', { params }).then((r) => r.data),
+  aqi: (params) => api.get('/api/weather/aqi', { params }).then((r) => r.data),
 };
 
 export const assistantApi = {
