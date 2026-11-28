@@ -148,7 +148,7 @@ export function DashboardLayout() {
 
   return (
     <DynamicWeatherBackground>
-      <div className="min-h-screen flex relative overflow-x-hidden">
+      <div className="min-h-dvh flex relative overflow-x-clip">
         <NotificationToast />
         <OnboardingModal />
 
@@ -161,8 +161,8 @@ export function DashboardLayout() {
 
         {/* Sidebar */}
         <aside
-          className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-72 shrink-0 border-r border-[#D9EAE0] dark:border-slate-800 bg-white/90 dark:bg-[#0D1B18]/95 backdrop-blur-xl flex flex-col transition-transform duration-200 ${
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          className={`fixed lg:sticky top-0 start-0 z-40 h-dvh w-72 shrink-0 border-e border-[#D9EAE0] dark:border-slate-800 bg-white/90 dark:bg-[#0D1B18]/95 backdrop-blur-xl flex flex-col transition-transform duration-200 ${
+            sidebarOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full lg:translate-x-0 lg:rtl:translate-x-0'
           }`}
         >
           <div className="px-5 py-4 border-b border-[#D9EAE0] dark:border-slate-800 flex items-center justify-between">
@@ -220,7 +220,7 @@ export function DashboardLayout() {
             </div>
           </div>
 
-          <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
+          <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -272,7 +272,7 @@ export function DashboardLayout() {
         </aside>
 
         {/* Main Content */}
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0">
           <header className="sticky top-0 z-20 border-b border-[#D9EAE0] dark:border-slate-800 wg-glass px-4 lg:px-6 py-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-[230px] max-w-xl relative">
@@ -476,7 +476,7 @@ export function DashboardLayout() {
             </div>
           </header>
 
-          <main className="flex-1 p-4 lg:p-6 pb-24 lg:pb-6 max-w-[1440px] w-full mx-auto">
+          <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6 max-w-[1440px] w-full mx-auto">
             <Outlet />
           </main>
 

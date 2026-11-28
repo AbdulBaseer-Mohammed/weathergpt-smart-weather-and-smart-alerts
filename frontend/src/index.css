@@ -35,6 +35,16 @@
 }
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    overflow-x: clip;
+  }
+
   body {
     font-family: 'Inter', system-ui, sans-serif;
     font-size: 16px;
@@ -42,6 +52,8 @@
     background-color: var(--wg-bg);
     color: var(--wg-body);
     min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
     transition: background-color 0.3s ease, color 0.25s ease;
   }
 

@@ -29,7 +29,7 @@ export function DynamicWeatherBackground({ children, environmentOverride, showGl
   return (
     <div
       style={backgroundStyle}
-      className={`min-h-screen relative transition-all duration-700 ${
+      className={`min-h-dvh flex flex-col relative overflow-x-clip transition-all duration-700 ${
         env === 'night' && !isDark ? 'text-white' : ''
       }`}
     >
@@ -90,7 +90,7 @@ export function DynamicWeatherBackground({ children, environmentOverride, showGl
         </div>
       )}
 
-      <div className="relative z-10">{children}</div>
+      <div className="relative z-10 flex-1 flex flex-col">{children}</div>
     </div>
   );
 }
