@@ -53,11 +53,13 @@ function StaticGlobeFallback({ environment }) {
 
 export function WeatherGlobe3D({
   environment: envProp,
+  visualState: visualProp,
   interactive = false,
   className = 'w-full h-full',
 }) {
-  const { activeEnvironment, animationsEnabled, lightweightMode } = useWeather() || {};
+  const { activeEnvironment, visualWeatherState, animationsEnabled, lightweightMode } = useWeather() || {};
   const environment = envProp || activeEnvironment || 'sunny';
+  const visualState = visualProp || visualWeatherState;
 
   const [webgl, setWebgl] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -96,6 +98,7 @@ export function WeatherGlobe3D({
         <Suspense fallback={fallback}>
           <LazyGlobeCanvas
             environment={environment}
+            visualState={visualState}
             animated={animated}
             interactive={interactive}
             isMobile={isMobile}

@@ -37,7 +37,6 @@ import { NotificationToast } from '../components/NotificationToast';
 import { DynamicWeatherBackground } from '../components/DynamicWeatherBackground';
 import { LocalLanguageSelector } from '../components/LocalLanguageSelector';
 import { OnboardingModal } from '../components/OnboardingModal';
-import { FloatingAIAssistant } from '../components/FloatingAIAssistant';
 
 export function DashboardLayout() {
   const { user, logout } = useAuth();
@@ -138,7 +137,6 @@ export function DashboardLayout() {
       <div className="min-h-screen flex relative overflow-x-hidden">
         <NotificationToast />
         <OnboardingModal />
-        <FloatingAIAssistant />
 
         {sidebarOpen && (
           <div

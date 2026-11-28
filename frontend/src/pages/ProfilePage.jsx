@@ -2,6 +2,7 @@ import { Globe, LogOut, Mail, MapPin, ShieldCheck, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useWeather } from '../context/WeatherContext';
+import { MultiChannelNotificationSettings } from '../components/MultiChannelNotificationSettings';
 
 export function ProfilePage() {
   const { user, logout } = useAuth();
@@ -77,6 +78,9 @@ export function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {/* Multi-Channel Mobile, WhatsApp, SMS, Push & Sound Notification Settings */}
+      <MultiChannelNotificationSettings />
     </div>
   );
 }

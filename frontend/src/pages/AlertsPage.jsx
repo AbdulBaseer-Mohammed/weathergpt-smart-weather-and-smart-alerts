@@ -20,6 +20,7 @@ import { alertsApi, settingsApi } from '../services/api';
 import { useWeather } from '../context/WeatherContext';
 import { useSpeech } from '../hooks/useSpeech';
 import { RiskBadge } from '../components/RiskBadge';
+import { NotificationCenterPanel } from '../components/NotificationCenterPanel';
 
 function CategoryIllustration({ category = '' }) {
   const c = category.toLowerCase();
@@ -306,6 +307,8 @@ export function AlertsPage() {
               </div>
             )}
           </div>
+
+          <NotificationCenterPanel />
         </div>
 
         {/* Thresholds */}

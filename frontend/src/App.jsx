@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { WeatherProvider } from './context/WeatherContext';
+import { FloatingAIAssistant } from './components/FloatingAIAssistant';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
@@ -89,6 +90,8 @@ export default function App() {
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          {/* Single Root-Level Persistent AI Assistant Across Every Route */}
+          <FloatingAIAssistant />
         </BrowserRouter>
       </WeatherProvider>
     </AuthProvider>

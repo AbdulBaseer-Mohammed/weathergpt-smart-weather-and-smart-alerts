@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { alertsApi, locationsApi, riskApi, weatherApi } from '../services/api';
 import { useAuth } from './AuthContext';
-import { resolveWeatherEnvironment } from '../theme/tokens';
+import { mapWeatherToVisualState } from '../theme/tokens';
+import { playWeatherAlertSound } from '../utils/soundAlerts';
 
 const WeatherContext = createContext(null);
 
@@ -22,6 +23,20 @@ export function WeatherProvider({ children }) {
   const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem('wg_auto_speak') === 'true');
   const [experienceMode, setExperienceMode] = useState(() => localStorage.getItem('wg_experience') || 'general'); // general | farmer | customer | host
   const [onboardingOpen, setOnboardingOpen] = useState(() => localStorage.getItem('wg_onboarding_done') !== 'true');
+  const [floatingAssistantOpen, setFloatingAssistantOpen] = useState(false);
+  const [soundPrefs, setSoundPrefs] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('wg_sound_prefs') || '{}');
+      return {
+        enabled: saved.enabled ?? true,
+        volume: saved.volume ?? 0.65,
+        criticalOnly: saved.criticalOnly ?? false,
+        voiceAnnouncement: saved.voiceAnnouncement ?? false,
+      };
+    } catch {
+      return { enabled: true, volume: 0.65, criticalOnly: false, voiceAnnouncement: false };
+    }
+  });
 
   const [weatherBundle, setWeatherBundle] = useState(null);
   const [riskAnalysis, setRiskAnalysis] = useState(null);
@@ -68,6 +83,10 @@ export function WeatherProvider({ children }) {
     localStorage.setItem('wg_experience', experienceMode);
   }, [experienceMode]);
 
+  useEffect(() => {
+    localStorage.setItem('wg_sound_prefs', JSON.stringify(soundPrefs));
+  }, [soundPrefs]);
+
   const completeOnboarding = useCallback(() => {
     localStorage.setItem('wg_onboarding_done', 'true');
     setOnboardingOpen(false);
@@ -77,18 +96,31 @@ export function WeatherProvider({ children }) {
     setOnboardingOpen(true);
   }, []);
 
-  const activeEnvironment = useMemo(() => {
-    const cur = weatherBundle?.current;
-    return resolveWeatherEnvironment(cur?.weather_code, cur?.is_day ?? true, wallpaperMode);
-  }, [weatherBundle, wallpaperMode]);
+  const visualWeatherState = useMemo(
+    () => mapWeatherToVisualState(weatherBundle, alerts, wallpaperMode),
+    [weatherBundle, alerts, wallpaperMode]
+  );
 
-  const pushToast = useCallback((toast) => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setToasts((prev) => [...prev, { id, ...toast }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 6500);
-  }, []);
+  const activeEnvironment = visualWeatherState.scene;
+
+  const pushToast = useCallback(
+    (toast) => {
+      const id = `${Date.now()}-${Math.random()}`;
+      setToasts((prev) => [...prev, { id, ...toast }]);
+      if (toast.playSound !== false && soundPrefs.enabled) {
+        playWeatherAlertSound({
+          severity: toast.severity || 'LOW',
+          enabled: soundPrefs.enabled,
+          volume: soundPrefs.volume,
+          criticalOnly: soundPrefs.criticalOnly,
+        });
+      }
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, 6500);
+    },
+    [soundPrefs]
+  );
 
   const dismissToast = useCallback((id) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -250,7 +282,12 @@ export function WeatherProvider({ children }) {
         onboardingOpen,
         completeOnboarding,
         replayOnboarding,
+        floatingAssistantOpen,
+        setFloatingAssistantOpen,
+        soundPrefs,
+        setSoundPrefs,
         activeEnvironment,
+        visualWeatherState,
         weatherBundle,
         riskAnalysis,
         savedLocations,

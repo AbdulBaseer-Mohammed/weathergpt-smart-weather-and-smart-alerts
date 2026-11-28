@@ -119,6 +119,24 @@ export const notificationsV2Api = {
   markRead: (id) => api.post(`/api/notifications/${id}/read`),
 };
 
+export const channelsNotificationsApi = {
+  getSettings: () => api.get('/api/notifications/channel-settings').then((r) => r.data),
+  verifyPhone: (data) => api.post('/api/notifications/verify-phone', data).then((r) => r.data),
+  connectWhatsApp: (data) => api.post('/api/notifications/connect-whatsapp', data).then((r) => r.data),
+  disconnectPhone: () => api.post('/api/notifications/disconnect-phone').then((r) => r.data),
+  updatePreferences: (data) =>
+    api.put('/api/notifications/channel-preferences', data).then((r) => r.data),
+  history: (limit = 50) =>
+    api.get('/api/notifications/history', { params: { limit } }).then((r) => r.data),
+  testChannels: (data) => api.post('/api/notifications/test-channels', data).then((r) => r.data),
+  evaluateAlerts: (location, mode) =>
+    api
+      .post('/api/notifications/evaluate-alerts', null, {
+        params: { ...(location ? { location } : {}), ...(mode ? { mode } : {}) },
+      })
+      .then((r) => r.data),
+};
+
 export const plannerApi = {
   alternativeTimes: (data) => api.post('/api/planner/alternative-times', data).then((r) => r.data),
   myDay: (location) => api.get('/api/planner/my-day', { params: location ? { location } : {} }).then((r) => r.data),

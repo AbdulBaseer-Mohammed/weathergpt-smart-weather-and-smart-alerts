@@ -48,6 +48,25 @@ class Settings(BaseSettings):
     RAZORPAY_CURRENCY: str = "INR"
     RAZORPAY_MERCHANT_NAME: str = "WeatherGPT"
 
+    # Official WhatsApp Cloud API (Meta Business Platform)
+    WHATSAPP_ACCESS_TOKEN: str = ""
+    WHATSAPP_PHONE_NUMBER_ID: str = ""
+    WHATSAPP_BUSINESS_ACCOUNT_ID: str = ""
+    WHATSAPP_VERIFY_TOKEN: str = ""
+    WHATSAPP_APP_SECRET: str = ""
+    WHATSAPP_API_VERSION: str = "v21.0"
+
+    # Indian SMS Gateway (MSG91 with DLT)
+    SMS_PROVIDER: str = "msg91"
+    SMS_API_KEY: str = ""
+    SMS_SENDER_ID: str = "WTHGPT"
+    SMS_DLT_TE_ID: str = ""
+    SMS_DLT_ENTITY_ID: str = ""
+    SMS_WEBHOOK_SECRET: str = ""
+
+    # Firebase Cloud Messaging Credentials JSON path or server key
+    FCM_CREDENTIALS: str = ""
+
     CORS_ORIGINS: str = (
         "http://localhost:5173,http://127.0.0.1:5173,"
         "http://localhost:5174,http://127.0.0.1:5174,"

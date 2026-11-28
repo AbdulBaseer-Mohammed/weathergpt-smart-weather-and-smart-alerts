@@ -10,6 +10,7 @@ from app.api import (
     auth,
     locations,
     monitoring,
+    notifications_channels,
     notifications_v2,
     payments,
     planner,
@@ -67,6 +68,7 @@ app.include_router(plans.calendar_router)
 app.include_router(monitoring.router)
 app.include_router(alarms.router)
 app.include_router(notifications_v2.router)
+app.include_router(notifications_channels.router)
 app.include_router(planner.router)
 app.include_router(payments.router)
 

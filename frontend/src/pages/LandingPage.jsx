@@ -27,7 +27,6 @@ import { WeatherGlobe3D } from '../components/WeatherGlobe3D';
 import { WeatherHero } from '../components/WeatherHero';
 import { LocalLanguageSelector } from '../components/LocalLanguageSelector';
 import { PremiumFeatureCard } from '../components/PremiumFeatureCard';
-import { FloatingAIAssistant } from '../components/FloatingAIAssistant';
 import { getSimpleWeatherPhrase } from '../theme/tokens';
 import { weatherApi } from '../services/api';
 
@@ -60,14 +59,13 @@ const SEO_CITIES = ['Hyderabad', 'Vijayawada', 'Mumbai', 'Bengaluru', 'Delhi', '
 
 export function LandingPage() {
   const { isAuthenticated } = useAuth();
-  const { weatherBundle, riskAnalysis, activeEnvironment, language, selectLocation, loadingWeather } =
+  const { weatherBundle, riskAnalysis, activeEnvironment, language, selectLocation, loadingWeather, setFloatingAssistantOpen } =
     useWeather();
   const navigate = useNavigate();
 
   const [cityQuery, setCityQuery] = useState('');
   const [cityResults, setCityResults] = useState([]);
   const [openFaq, setOpenFaq] = useState(0);
-  const [orbOpen, setOrbOpen] = useState(false);
 
   const cur = weatherBundle?.current;
   const aiInsight = cur ? getSimpleWeatherPhrase(cur, language) : 'Fetching live Open-Meteo telemetry...';
@@ -183,7 +181,7 @@ export function LandingPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setOrbOpen(true)}
+                onClick={() => setFloatingAssistantOpen(true)}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#21865B] font-bold text-sm border border-[#21865B]/35 hover:bg-[#E9F7EF] min-h-[48px]"
               >
                 <Bot className="w-4 h-4" /> Ask AI Assistant
@@ -482,7 +480,6 @@ export function LandingPage() {
           </div>
         </footer>
       </main>
-      <FloatingAIAssistant openExternal={orbOpen} onOpenChange={setOrbOpen} />
     </DynamicWeatherBackground>
   );
 }

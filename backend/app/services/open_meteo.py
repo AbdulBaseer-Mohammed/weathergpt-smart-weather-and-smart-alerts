@@ -131,12 +131,13 @@ async def fetch_weather_bundle(
         "longitude": longitude,
         "current": (
             "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,"
-            "precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m"
+            "precipitation,weather_code,surface_pressure,wind_speed_10m,wind_gusts_10m,"
+            "wind_direction_10m,cloud_cover"
         ),
         "hourly": (
             "temperature_2m,relative_humidity_2m,apparent_temperature,"
             "precipitation_probability,precipitation,weather_code,visibility,"
-            "wind_speed_10m,uv_index"
+            "wind_speed_10m,wind_gusts_10m,cloud_cover,uv_index"
         ),
         "daily": (
             "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,"
@@ -201,6 +202,8 @@ async def fetch_weather_bundle(
                 "rain_probability": _safe_idx(hourly_raw.get("precipitation_probability", []), idx),
                 "precipitation_mm": _safe_idx(hourly_raw.get("precipitation", []), idx),
                 "wind_speed_kmh": _safe_idx(hourly_raw.get("wind_speed_10m", []), idx),
+                "wind_gusts_kmh": _safe_idx(hourly_raw.get("wind_gusts_10m", []), idx),
+                "cloud_cover_pct": _safe_idx(hourly_raw.get("cloud_cover", []), idx),
                 "uv_index": _safe_idx(hourly_raw.get("uv_index", []), idx),
                 "weather_code": w_code,
                 "condition_text": decode_weather_code(w_code),
@@ -249,9 +252,11 @@ async def fetch_weather_bundle(
         "feels_like_c": current_raw.get("apparent_temperature"),
         "humidity": current_raw.get("relative_humidity_2m"),
         "wind_speed_kmh": current_raw.get("wind_speed_10m"),
+        "wind_gusts_kmh": current_raw.get("wind_gusts_10m"),
         "wind_direction_deg": current_raw.get("wind_direction_10m"),
         "pressure_hpa": current_raw.get("surface_pressure"),
         "visibility_km": visibility_km,
+        "cloud_cover_pct": current_raw.get("cloud_cover"),
         "uv_index": current_uv,
         "rain_probability": current_rain_prob,
         "precipitation_mm": current_raw.get("precipitation"),

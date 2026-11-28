@@ -84,9 +84,11 @@ class CurrentWeather(BaseModel):
     feels_like_c: Optional[float] = None
     humidity: Optional[float] = None
     wind_speed_kmh: Optional[float] = None
+    wind_gusts_kmh: Optional[float] = None
     wind_direction_deg: Optional[float] = None
     pressure_hpa: Optional[float] = None
     visibility_km: Optional[float] = None
+    cloud_cover_pct: Optional[float] = None
     uv_index: Optional[float] = None
     rain_probability: Optional[float] = None
     precipitation_mm: Optional[float] = None
@@ -106,6 +108,8 @@ class HourlyForecastItem(BaseModel):
     rain_probability: Optional[float] = None
     precipitation_mm: Optional[float] = None
     wind_speed_kmh: Optional[float] = None
+    wind_gusts_kmh: Optional[float] = None
+    cloud_cover_pct: Optional[float] = None
     uv_index: Optional[float] = None
     weather_code: Optional[int] = None
     condition_text: str = "Clear"

@@ -267,6 +267,46 @@ async def run_due_monitoring_cycle(
     return {"processed": processed, "failed": failed, "notifications_sent": notifications_sent}
 
 
+async def run_opted_in_early_warnings(db: Session) -> int:
+    """Evaluate real weather warnings for users who opted into WhatsApp, SMS, or push alerts."""
+    from app.models.notification_models import NotificationConsent
+    from app.services.multichannel_notifications import WeatherAlertScheduler
+    from app.services.official_feeds import check_official_warning_feeds
+    from app.services.open_meteo import resolve_location_and_weather
+
+    opted_users = (
+        db.query(User)
+        .join(NotificationConsent, NotificationConsent.user_id == User.id)
+        .filter(
+            User.is_active.is_(True),
+            (NotificationConsent.whatsapp_opt_in.is_(True)) | (NotificationConsent.sms_opt_in.is_(True)),
+        )
+        .limit(20)
+        .all()
+    )
+    dispatched_total = 0
+    for u in opted_users:
+        try:
+            target = u.default_location or "Hyderabad"
+            bundle = await resolve_location_and_weather(location=target, hourly_hours=48)
+            cur = bundle["current"]
+            official = await check_official_warning_feeds(
+                location_name=cur.get("location_name", target),
+                admin1=cur.get("admin1", ""),
+                country=cur.get("country", ""),
+            )
+            res = await WeatherAlertScheduler.evaluate_and_dispatch(
+                db=db,
+                user=u,
+                weather_bundle=bundle,
+                official_warnings=official.get("warnings") or [],
+            )
+            dispatched_total += len(res)
+        except Exception:
+            logger.exception("Early warning check failed for user %s", u.id)
+    return dispatched_total
+
+
 class BackgroundWeatherScheduler:
     """Asyncio-based persistent background monitoring loop integrated into FastAPI lifespan."""
 
@@ -304,6 +344,7 @@ class BackgroundWeatherScheduler:
                 db = SessionLocal()
                 try:
                     await run_due_monitoring_cycle(db)
+                    await run_opted_in_early_warnings(db)
                 finally:
                     db.close()
             except Exception:
