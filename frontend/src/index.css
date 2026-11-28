@@ -3,17 +3,21 @@
 @tailwind utilities;
 
 :root {
-  --wg-bg: #F5FAF6;
+  --wg-bg: #F2F6F3;
   --wg-surface: #FFFFFF;
-  --wg-primary: #21865B;
-  --wg-dark-green: #183A30;
+  --wg-secondary-bg: #EAF2ED;
+  --wg-primary: #238B62;
+  --wg-dark-green: #193D31;
   --wg-fresh-green: #40A875;
   --wg-mint: #E9F7EF;
-  --wg-sky: #75C8EA;
-  --wg-soft-blue: #EAF5FC;
-  --wg-body: #30483C;
-  --wg-muted: #53675D;
-  --wg-border: #DCE9DF;
+  --wg-sky: #DCEFFA;
+  --wg-map-blue: #3799D0;
+  --wg-amber: #F3B44A;
+  --wg-coral: #E76F51;
+  --wg-soft-blue: #DCEFFA;
+  --wg-body: #193D31;
+  --wg-muted: #64766C;
+  --wg-border: #DCE7E0;
 }
 
 .dark {
@@ -39,6 +43,22 @@
     color: var(--wg-body);
     min-height: 100vh;
     transition: background-color 0.3s ease, color 0.25s ease;
+  }
+
+  html[dir='rtl'] body {
+    font-family: 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', 'Inter', system-ui, sans-serif;
+    line-height: 1.75;
+  }
+
+  /* Keep numeric telemetry, coordinates, units, and timestamps readable inside RTL Urdu layouts */
+  .ltr-keep {
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
+  }
+
+  html[dir='rtl'] .rtl-mirror {
+    transform: scaleX(-1);
   }
 
   button:focus-visible,
@@ -129,7 +149,61 @@ html:not(.dark) .glass-card .border-slate-700 {
 
 html:not(.dark) .glass-card .text-cyan-300,
 html:not(.dark) .glass-card .text-cyan-200 {
-  color: #21865B;
+  color: #238B62;
+}
+
+/* Global light-mode contrast guard so headings or labels outside cards never render white-on-white */
+html:not(.dark) body {
+  background-color: #F2F6F3;
+  color: #193D31;
+}
+
+html:not(.dark) main h1.text-white,
+html:not(.dark) main h2.text-white,
+html:not(.dark) main h3.text-white,
+html:not(.dark) main p.text-white,
+html:not(.dark) main label.text-white,
+html:not(.dark) main span.text-white {
+  color: #193D31;
+}
+
+/* Preserve white text inside explicitly dark hero banners, colored gradient headers, or green primary buttons */
+html:not(.dark) main section[aria-label] .text-white,
+html:not(.dark) main button.bg-\[\#21865B\],
+html:not(.dark) main button.bg-\[\#238B62\],
+html:not(.dark) main a.bg-\[\#21865B\],
+html:not(.dark) main a.bg-\[\#238B62\],
+html:not(.dark) main [class*="bg-emerald-"] .text-white,
+html:not(.dark) main [class*="bg-rose-"] .text-white,
+html:not(.dark) main [class*="bg-amber-"] .text-white,
+html:not(.dark) main [class*="bg-sky-6"] .text-white,
+html:not(.dark) main [class*="bg-sky-7"] .text-white,
+html:not(.dark) main [class*="bg-gradient-to-"] .text-white,
+html:not(.dark) main .hero-dark-text,
+html:not(.dark) main .hero-dark-text.text-white,
+html:not(.dark) main .hero-dark-text .text-white,
+html:not(.dark) main [class*="bg-[#21865B]"] .text-white,
+html:not(.dark) main [class*="bg-[#238B62]"] .text-white {
+  color: #FFFFFF;
+}
+
+html:not(.dark) main input.bg-slate-900\/80,
+html:not(.dark) main select.bg-slate-900\/80,
+html:not(.dark) main textarea.bg-slate-900\/80,
+html:not(.dark) main input.text-white,
+html:not(.dark) main select.text-white,
+html:not(.dark) main textarea.text-white {
+  background-color: #FFFFFF;
+  color: #193D31;
+  border-color: #DCE7E0;
+}
+
+html:not(.dark) main .bg-slate-900\/80,
+html:not(.dark) main .bg-slate-950\/80,
+html:not(.dark) main .bg-slate-900 {
+  background-color: #FFFFFF;
+  border-color: #DCE7E0;
+  color: #193D31;
 }
 
 .dark .glass-card {

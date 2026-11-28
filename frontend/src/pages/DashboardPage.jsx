@@ -8,119 +8,164 @@ import {
   ChevronRight,
   CloudRain,
   HelpCircle,
+  Loader2,
   Mic,
-  RefreshCw,
+  MicOff,
+  Send,
   ShieldCheck,
   Tractor,
   Volume2,
+  X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useWeather } from '../context/WeatherContext';
 import { useSpeech } from '../hooks/useSpeech';
-import { WeatherScene3D } from '../components/WeatherScene3D';
-import { WeatherIcon } from '../components/WeatherIcon';
 import { CityIdentityHero } from '../components/CityIdentityHero';
 import { LocalLanguageSelector } from '../components/LocalLanguageSelector';
+import { ReadAloudButton } from '../components/ReadAloudButton';
 import { getGreeting, getSimpleWeatherPhrase } from '../theme/tokens';
 
 export function DashboardPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const {
     activeLocation,
-    activeEnvironment,
     language,
+    dir,
+    speechPrefs,
     experienceMode,
     setExperienceMode,
     weatherBundle,
     riskAnalysis,
     alerts,
-    loadingWeather,
     weatherError,
-    loadWeatherData,
     replayOnboarding,
+    setFloatingAssistantOpen,
+    assistantMessages,
+    assistantLoading,
+    assistantError,
+    askWeatherGPT,
   } = useWeather();
 
-  const { isListening, speechRecognitionSupported, speechSynthesisSupported, startListening, speak } =
-    useSpeech(language);
+  const speechHook = useSpeech(language, speechPrefs);
+  const {
+    isListening,
+    speechRecognitionSupported,
+    speechError,
+    clearSpeechError,
+    startListening,
+    stopListening,
+    speak,
+    speechSynthesisSupported,
+  } = speechHook;
 
   const [helpOpen, setHelpOpen] = useState(false);
+  const [questionInput, setQuestionInput] = useState('');
 
   const current = weatherBundle?.current;
   const greeting = getGreeting(language);
   const simpleAdvice = getSimpleWeatherPhrase(current, language);
 
   const spokenSummary = current
-    ? `${greeting} Today's weather in ${current.location_name} is ${current.condition_text}. Temperature is ${current.temperature_c} degrees Celsius. ${simpleAdvice}`
+    ? `${greeting} ${current.location_name}: ${current.condition_text}. ${t('live.temperature')}: ${current.temperature_c}°C. ${simpleAdvice}`
     : '';
+
+  const latestAssistantMsg = [...assistantMessages].reverse().find((m) => m.role === 'assistant');
+
+  const handleSubmitQuestion = async (e) => {
+    e?.preventDefault?.();
+    const q = questionInput.trim();
+    if (!q || assistantLoading) return;
+    setQuestionInput('');
+    const aiMsg = await askWeatherGPT(q);
+    if (aiMsg && speechPrefs.speechEnabled && speechSynthesisSupported) {
+      speak(aiMsg.text, aiMsg.id, true);
+    }
+  };
+
+  const handleVoiceInput = () => {
+    if (!speechRecognitionSupported) {
+      startListening(() => {});
+      return;
+    }
+    if (isListening) {
+      stopListening();
+      return;
+    }
+    clearSpeechError?.();
+    startListening({
+      onInterim: (txt) => setQuestionInput(txt),
+      onResult: async (transcript) => {
+        setQuestionInput(transcript);
+        const aiMsg = await askWeatherGPT(transcript);
+        if (aiMsg && speechSynthesisSupported && speechPrefs.speechEnabled) {
+          speak(aiMsg.text, aiMsg.id, true);
+        }
+        setQuestionInput('');
+      },
+    });
+  };
 
   const activityButtons = [
     {
-      title: 'Will It Rain?',
-      sub: 'Check rain & umbrella advice',
+      title: t('dashboard.willItRain'),
+      sub: t('dashboard.willItRainSub'),
       icon: CloudRain,
-      bg: 'bg-[#EAF5FC]',
+      bg: 'bg-[#DCEFFA]',
       action: () => navigate(`/assistant?q=${encodeURIComponent('Will it rain today or tomorrow?')}&auto=1`),
     },
     {
-      title: 'Help Me Farm',
-      sub: 'Rain, heat, wind & irrigation guide',
+      title: t('dashboard.helpMeFarm'),
+      sub: t('dashboard.helpMeFarmSub'),
       icon: Tractor,
-      bg: 'bg-[#E9F7EF]',
+      bg: 'bg-[#EAF2ED]',
       action: () => navigate('/farmer'),
     },
     {
-      title: 'Plan My Travel',
-      sub: 'Route weather, transit & AQI check',
+      title: t('dashboard.planMyTravel'),
+      sub: t('dashboard.planMyTravelSub'),
       icon: Car,
-      bg: 'bg-[#EAF5FC]',
+      bg: 'bg-[#DCEFFA]',
       action: () => navigate('/travel'),
     },
     {
-      title: 'Check My Event',
-      sub: 'View Smart Weather Calendar',
+      title: t('dashboard.checkMyEvent'),
+      sub: t('dashboard.checkMyEventSub'),
       icon: Calendar,
-      bg: 'bg-[#E9F7EF]',
+      bg: 'bg-[#EAF2ED]',
       action: () => navigate('/calendar'),
     },
     {
-      title: 'Ask WeatherGPT',
-      sub: 'Speak or type any question',
+      title: t('dashboard.askWeatherGPTCard'),
+      sub: t('dashboard.askWeatherGPTSub'),
       icon: Bot,
-      bg: 'bg-[#E9F7EF]',
+      bg: 'bg-[#EAF2ED]',
       action: () => navigate('/assistant'),
     },
   ];
 
-  const handleVoiceTap = () => {
-    if (!speechRecognitionSupported) {
-      navigate('/assistant');
-      return;
-    }
-    startListening((transcript) => {
-      navigate(`/assistant?q=${encodeURIComponent(transcript)}&auto=1`);
-    });
-  };
-
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6" dir={dir}>
       {/* Top Personalization & Language Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#132622] p-1 rounded-2xl border border-[#DCE9DF] dark:border-slate-700">
+        <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#132622] p-1 rounded-2xl border border-[#DCE7E0] dark:border-slate-700">
           {[
-            ['general', 'City Weather', '/dashboard'],
-            ['travel', 'Travel Mode', '/travel'],
-            ['farmer', 'Farmer Mode', '/farmer'],
-            ['customer', 'Simple View', '/customer'],
+            ['general', t('dashboard.cityWeatherBtn'), '/dashboard'],
+            ['travel', t('dashboard.travelModeBtn'), '/travel'],
+            ['farmer', t('dashboard.farmerModeBtn'), '/farmer'],
+            ['customer', t('dashboard.simpleViewBtn'), '/customer'],
           ].map(([id, label, path]) => (
             <button
               key={id}
+              type="button"
               onClick={() => {
                 setExperienceMode(id);
                 if (path !== '/dashboard') navigate(path);
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold min-h-[40px] transition-colors ${
                 experienceMode === id
-                  ? 'bg-[#21865B] text-white'
-                  : 'text-[#30483C] dark:text-slate-200 hover:bg-[#F5FAF6]'
+                  ? 'bg-[#238B62] text-white'
+                  : 'text-[#193D31] dark:text-slate-200 hover:bg-[#EAF2ED]'
               }`}
             >
               {label}
@@ -131,34 +176,34 @@ export function DashboardPage() {
         <div className="flex items-center gap-2">
           <LocalLanguageSelector />
           <button
+            type="button"
             onClick={() => setHelpOpen((h) => !h)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#132622] border border-[#DCE9DF] dark:border-slate-700 text-xs font-bold text-[#183A30] dark:text-white min-h-[44px]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#132622] border border-[#DCE7E0] dark:border-slate-700 text-xs font-bold text-[#193D31] dark:text-white min-h-[44px]"
           >
-            <HelpCircle className="w-4 h-4 text-[#21865B]" />
-            Help
+            <HelpCircle className="w-4 h-4 text-[#238B62]" />
+            {t('dashboard.helpBtn')}
           </button>
         </div>
       </div>
 
       {helpOpen && (
-        <div className="wg-card rounded-3xl p-5 bg-[#E9F7EF] border-[#40A875] flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm text-[#183A30] space-y-1">
-            <p className="font-bold">How to use WeatherGPT:</p>
-            <p>
-              Tap the green <strong>Speak to WeatherGPT</strong> button to ask by voice, or tap any large card below like <strong>Will It Rain?</strong> or <strong>Help Me Farm</strong>.
-            </p>
+        <div className="wg-card rounded-3xl p-5 bg-[#EAF2ED] border-[#238B62]/40 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-sm text-[#193D31] space-y-1">
+            <p className="font-bold">{t('common.speakToWeatherGPT')}</p>
+            <p>{t('common.askPlaceholder')}</p>
           </div>
           <button
+            type="button"
             onClick={replayOnboarding}
-            className="px-4 py-2.5 rounded-xl bg-[#21865B] text-white text-xs font-bold min-h-[44px]"
+            className="px-4 py-2.5 rounded-xl bg-[#238B62] text-white text-xs font-bold min-h-[44px]"
           >
-            Start 5-Step 3D Guide
+            {t('dashboard.helpBtn')} (3D Tour)
           </button>
         </div>
       )}
 
       {weatherError && (
-        <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-800 font-medium">
+        <div className="rounded-2xl bg-[#FEEAE5] border border-[#F6BFB1] p-4 text-sm text-[#9F2E1A] font-medium">
           {weatherError}
         </div>
       )}
@@ -166,85 +211,150 @@ export function DashboardPage() {
       {/* City Identity Landmark Photograph + CPCB AQI + Floating Weather Hero */}
       <CityIdentityHero />
 
-      {/* Voice Assistant Advice & Quick Speech Summary Bar */}
-      {current && (
-        <div className="wg-card rounded-3xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="p-3 rounded-2xl bg-[#E9F7EF] text-[#21865B] shrink-0">
-              <Volume2 className="w-6 h-6" />
+      {/* Speak OR Type to WeatherGPT Unified Panel */}
+      <div className="wg-card rounded-3xl p-5 space-y-4">
+        {current && (
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[#DCE7E0]">
+            <div className="flex items-center gap-3.5">
+              <div className="p-3 rounded-2xl bg-[#EAF2ED] text-[#238B62] shrink-0">
+                <Volume2 className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-xs font-extrabold tracking-wide text-[#238B62] uppercase">
+                  {greeting} • {current.location_name}
+                </p>
+                <p className="text-base font-bold text-[#193D31] dark:text-white mt-0.5">
+                  {simpleAdvice}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-extrabold tracking-wide text-[#21865B] uppercase">
-                {greeting} • {current.location_name}
-              </p>
-              <p className="text-base font-bold text-[#183A30] dark:text-white mt-0.5">
-                {simpleAdvice}
-              </p>
-            </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {speechSynthesisSupported && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <ReadAloudButton id="easy-home-summary" text={spokenSummary} speechHook={speechHook} />
               <button
                 type="button"
-                onClick={() => speak(spokenSummary, 'easy-home')}
-                aria-label="Listen to today's weather summary"
-                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-[#EAF5FC] text-[#183A30] font-bold text-xs border border-[#75C8EA]/50 min-h-[48px]"
+                onClick={() => setFloatingAssistantOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#DCEFFA] hover:bg-[#c5e4f8] text-[#193D31] border border-[#3799D0]/40 text-xs font-bold"
               >
-                <Volume2 className="w-4 h-4 text-[#21865B]" />
-                Listen
+                <Bot className="w-4 h-4 text-[#3799D0]" />
+                {t('nav.assistant')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmitQuestion} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={questionInput}
+              onChange={(e) => setQuestionInput(e.target.value)}
+              placeholder={t('common.askPlaceholder')}
+              aria-label={t('common.askPlaceholder')}
+              className="w-full ps-4 pe-10 py-3 rounded-2xl bg-[#F2F6F3] dark:bg-slate-900 border border-[#DCE7E0] dark:border-slate-700 text-sm text-[#193D31] dark:text-white placeholder-[#64766C] focus:border-[#238B62] focus:outline-none min-h-[48px]"
+            />
+            {questionInput && (
+              <button
+                type="button"
+                onClick={() => setQuestionInput('')}
+                aria-label={t('common.clear')}
+                className="absolute end-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#64766C] hover:text-[#193D31]"
+              >
+                <X className="w-4 h-4" />
               </button>
             )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={handleVoiceTap}
-              className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-display font-extrabold text-sm transition-colors min-h-[48px] ${
+              onClick={handleVoiceInput}
+              className={`inline-flex items-center gap-2 px-4 py-3 rounded-2xl font-display font-bold text-xs sm:text-sm transition-colors min-h-[48px] ${
                 isListening
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-[#21865B] hover:bg-[#176645] text-white shadow-sm'
+                  ? 'bg-[#E76F51] text-white animate-pulse'
+                  : speechRecognitionSupported
+                  ? 'bg-[#EAF2ED] hover:bg-[#d7ebe0] text-[#193D31] border border-[#DCE7E0]'
+                  : 'bg-[#F2F6F3] text-[#64766C] border border-[#DCE7E0]'
               }`}
             >
-              <Mic className="w-5 h-5" />
-              {isListening ? 'Listening... Speak Now' : 'Speak to WeatherGPT'}
+              {isListening || !speechRecognitionSupported ? (
+                <MicOff className="w-4 h-4" />
+              ) : (
+                <Mic className="w-4 h-4 text-[#238B62]" />
+              )}
+              {isListening ? t('common.micListening') : t('common.speakToWeatherGPT')}
+            </button>
+
+            <button
+              type="submit"
+              disabled={assistantLoading || !questionInput.trim()}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#238B62] hover:bg-[#193D31] text-white font-display font-extrabold text-sm transition-colors disabled:opacity-50 min-h-[48px]"
+            >
+              {assistantLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {t('common.send')}
             </button>
           </div>
-        </div>
-      )}
+        </form>
 
-      {/* Clear Weather Alert Indicator (Never Color-Only) */}
+        {(speechError || assistantError) && (
+          <p className="text-xs rounded-xl px-3.5 py-2 bg-[#FEEAE5] border border-[#F6BFB1] text-[#9F2E1A]">
+            {speechError || assistantError}
+          </p>
+        )}
+
+        {latestAssistantMsg && (
+          <div className="rounded-2xl bg-[#F2F6F3] dark:bg-slate-900/75 border border-[#DCE7E0] dark:border-slate-700 p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-[#238B62] flex items-center gap-1.5">
+                <Bot className="w-4 h-4" />
+                WeatherGPT • {latestAssistantMsg.location_context || latestAssistantMsg.location || activeLocation}
+              </span>
+              <ReadAloudButton
+                id={`home-reply-${latestAssistantMsg.id}`}
+                text={latestAssistantMsg.text || latestAssistantMsg.content}
+                compact
+                speechHook={speechHook}
+              />
+            </div>
+            <p className="text-sm text-[#193D31] dark:text-slate-100 whitespace-pre-wrap leading-relaxed">
+              {latestAssistantMsg.text || latestAssistantMsg.content}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Clear Weather Alert Indicator */}
       <button
         type="button"
         onClick={() => navigate('/alerts')}
-        className={`w-full text-left wg-card rounded-3xl p-5 flex items-center justify-between gap-4 min-h-[64px] ${
+        className={`w-full text-start wg-card rounded-3xl p-5 flex items-center justify-between gap-4 min-h-[64px] ${
           alerts.length > 0 || riskAnalysis?.overall_level === 'HIGH' || riskAnalysis?.overall_level === 'SEVERE'
-            ? 'border-amber-400 bg-amber-50/70 dark:bg-amber-950/20'
-            : 'border-[#DCE9DF]'
+            ? 'border-[#F3B44A] bg-amber-50/70 dark:bg-amber-950/20'
+            : 'border-[#DCE7E0]'
         }`}
       >
         <div className="flex items-center gap-4">
-          <div className={`p-3 rounded-2xl ${alerts.length > 0 ? 'bg-amber-100 text-amber-800' : 'bg-[#E9F7EF] text-[#21865B]'}`}>
+          <div className={`p-3 rounded-2xl ${alerts.length > 0 ? 'bg-amber-100 text-amber-800' : 'bg-[#EAF2ED] text-[#238B62]'}`}>
             {alerts.length > 0 ? <AlertTriangle className="w-6 h-6" /> : <ShieldCheck className="w-6 h-6" />}
           </div>
           <div>
-            <p className="text-base font-bold text-[#183A30] dark:text-white">
+            <p className="text-base font-bold text-[#193D31] dark:text-white">
               {alerts.length > 0
-                ? `${alerts.length} Weather Alert(s) Active for ${activeLocation}`
-                : `No Severe Warnings Active in ${activeLocation}`}
+                ? `${alerts.length} ${t('nav.alerts')} • ${activeLocation}`
+                : `${activeLocation} • ${riskAnalysis?.overall_level || 'LOW'}`}
             </p>
-            <p className="text-sm text-[#53675D] dark:text-slate-300">
-              {alerts.length > 0
-                ? alerts[0].title
-                : `Current Advisory Level: ${riskAnalysis?.overall_level || 'LOW'} — Tap to view alerts`}
+            <p className="text-sm text-[#64766C] dark:text-slate-300">
+              {alerts.length > 0 ? alerts[0].title : t('nav.risk')}
             </p>
           </div>
         </div>
-        <ChevronRight className="w-5 h-5 text-[#53675D] shrink-0" />
+        <ChevronRight className="w-5 h-5 text-[#64766C] shrink-0 rtl-mirror" />
       </button>
 
-      {/* 5 Large Illustrated Activity Cards */}
+      {/* 5 Large Activity Cards */}
       <div className="space-y-3">
-        <h2 className="font-display text-lg font-extrabold text-[#183A30] dark:text-white">
-          What would you like to check?
+        <h2 className="font-display text-lg font-extrabold text-[#193D31] dark:text-white">
+          {t('dashboard.whatToCheck')}
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           {activityButtons.map((btn) => {
@@ -254,16 +364,16 @@ export function DashboardPage() {
                 key={btn.title}
                 type="button"
                 onClick={btn.action}
-                className="wg-card wg-card-hover rounded-3xl p-5 text-left flex sm:flex-col items-center sm:items-start gap-4 sm:gap-3 min-h-[76px]"
+                className="wg-card wg-card-hover rounded-3xl p-5 text-start flex sm:flex-col items-center sm:items-start gap-4 sm:gap-3 min-h-[76px]"
               >
-                <div className={`p-3.5 rounded-2xl ${btn.bg} text-[#21865B] shrink-0`}>
+                <div className={`p-3.5 rounded-2xl ${btn.bg} text-[#238B62] shrink-0`}>
                   <Icon className="w-7 h-7" />
                 </div>
                 <div>
-                  <p className="font-display text-base font-extrabold text-[#183A30] dark:text-white">
+                  <p className="font-display text-base font-extrabold text-[#193D31] dark:text-white">
                     {btn.title}
                   </p>
-                  <p className="text-xs text-[#53675D] dark:text-slate-400 mt-0.5">{btn.sub}</p>
+                  <p className="text-xs text-[#64766C] dark:text-slate-400 mt-0.5">{btn.sub}</p>
                 </div>
               </button>
             );
@@ -274,16 +384,18 @@ export function DashboardPage() {
       {/* Quick Link to Detailed Forecast & Charts */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm">
         <button
+          type="button"
           onClick={() => navigate('/forecast')}
-          className="px-4 py-2.5 rounded-xl bg-white dark:bg-[#132622] border border-[#DCE9DF] dark:border-slate-700 font-bold text-[#183A30] dark:text-white min-h-[48px]"
+          className="px-4 py-2.5 rounded-xl bg-white dark:bg-[#132622] border border-[#DCE7E0] dark:border-slate-700 font-bold text-[#193D31] dark:text-white min-h-[48px]"
         >
-          View Hourly & 7-Day Forecast Charts →
+          {t('dashboard.viewHourlyForecast')}
         </button>
         <button
+          type="button"
           onClick={() => navigate('/live')}
-          className="px-4 py-2.5 rounded-xl bg-[#EAF5FC] dark:bg-[#152B38] border border-[#75C8EA]/40 font-bold text-[#183A30] dark:text-white min-h-[48px]"
+          className="px-4 py-2.5 rounded-xl bg-[#DCEFFA] dark:bg-[#152B38] border border-[#3799D0]/40 font-bold text-[#193D31] dark:text-white min-h-[48px]"
         >
-          View Detailed Live Weather & Map →
+          {t('dashboard.viewLiveWeather')}
         </button>
       </div>
     </div>

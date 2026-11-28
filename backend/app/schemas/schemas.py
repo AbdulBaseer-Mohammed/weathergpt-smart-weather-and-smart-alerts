@@ -1,6 +1,26 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+_LANG_PREFIXES = {
+    "en": "en",
+    "english": "en",
+    "hi": "hi",
+    "hindi": "hi",
+    "te": "te",
+    "telugu": "te",
+    "ur": "ur",
+    "urdu": "ur",
+}
+
+
+def normalize_language_code(value: Optional[str]) -> str:
+    if not value or not isinstance(value, str):
+        return "en"
+    cleaned = value.strip().lower().replace("_", "-")
+    base = cleaned.split("-")[0]
+    return _LANG_PREFIXES.get(cleaned) or _LANG_PREFIXES.get(base) or "en"
 
 
 # ---------- Auth & User ----------
@@ -8,9 +28,14 @@ class UserRegister(BaseModel):
     email: EmailStr
     full_name: str = Field(..., min_length=2, max_length=150)
     password: str = Field(..., min_length=6, max_length=128)
-    preferred_language: str = Field(default="en", pattern="^(en|hi|te)$")
+    preferred_language: str = Field(default="en", pattern="^(en|hi|te|ur)$")
     default_location: str = Field(default="Hyderabad", min_length=1, max_length=150)
     role: str = Field(default="consumer", pattern="^(consumer|farmer)$")
+
+    @field_validator("preferred_language", mode="before")
+    @classmethod
+    def _norm_register_lang(cls, v: Any) -> str:
+        return normalize_language_code(v)
 
 
 class UserLogin(BaseModel):
@@ -29,6 +54,11 @@ class UserResponse(BaseModel):
     role: str = "consumer"
     is_active: bool
     created_at: datetime
+
+    @field_validator("preferred_language", mode="before")
+    @classmethod
+    def _norm_user_resp_lang(cls, v: Any) -> str:
+        return normalize_language_code(v)
 
 
 class TokenResponse(BaseModel):
@@ -89,6 +119,7 @@ class CurrentWeather(BaseModel):
     pressure_hpa: Optional[float] = None
     visibility_km: Optional[float] = None
     cloud_cover_pct: Optional[float] = None
+    soil_moisture_m3_m3: Optional[float] = None
     uv_index: Optional[float] = None
     rain_probability: Optional[float] = None
     precipitation_mm: Optional[float] = None
@@ -110,6 +141,7 @@ class HourlyForecastItem(BaseModel):
     wind_speed_kmh: Optional[float] = None
     wind_gusts_kmh: Optional[float] = None
     cloud_cover_pct: Optional[float] = None
+    soil_moisture_m3_m3: Optional[float] = None
     uv_index: Optional[float] = None
     weather_code: Optional[int] = None
     condition_text: str = "Clear"
@@ -206,7 +238,7 @@ class NotificationItemResponse(BaseModel):
 
 # ---------- Settings ----------
 class UserSettingsUpdate(BaseModel):
-    preferred_language: Optional[str] = Field(default=None, pattern="^(en|hi|te)$")
+    preferred_language: Optional[str] = Field(default=None, pattern="^(en|hi|te|ur)$")
     default_location: Optional[str] = Field(default=None, min_length=1, max_length=150)
     full_name: Optional[str] = Field(default=None, min_length=2, max_length=150)
     rain_prob_threshold: Optional[float] = Field(default=None, ge=0, le=100)
@@ -217,6 +249,18 @@ class UserSettingsUpdate(BaseModel):
     in_app_notifications: Optional[bool] = None
     email_notifications: Optional[bool] = None
     monitored_locations: Optional[List[str]] = None
+    preferred_voice_language: Optional[str] = Field(default=None, max_length=16)
+    speech_enabled: Optional[bool] = None
+    automatic_critical_alert_speech: Optional[bool] = None
+    speech_speed: Optional[float] = Field(default=None, ge=0.5, le=2.0)
+    preferred_voice: Optional[str] = Field(default=None, max_length=150)
+
+    @field_validator("preferred_language", mode="before")
+    @classmethod
+    def _norm_update_lang(cls, v: Any) -> Optional[str]:
+        if v is None:
+            return None
+        return normalize_language_code(v)
 
 
 class UserSettingsResponse(BaseModel):
@@ -232,14 +276,29 @@ class UserSettingsResponse(BaseModel):
     in_app_notifications: bool
     email_notifications: bool
     monitored_locations: List[str]
+    preferred_voice_language: str = "en-IN"
+    speech_enabled: bool = True
+    automatic_critical_alert_speech: bool = False
+    speech_speed: float = 1.0
+    preferred_voice: str = ""
+
+    @field_validator("preferred_language", mode="before")
+    @classmethod
+    def _norm_resp_settings_lang(cls, v: Any) -> str:
+        return normalize_language_code(v)
 
 
 # ---------- AI Assistant ----------
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     location: Optional[str] = None
-    language: Optional[str] = Field(default="en", pattern="^(en|hi|te)$")
+    language: Optional[str] = Field(default="en", pattern="^(en|hi|te|ur)$")
     session_id: str = "default"
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _norm_chat_lang(cls, v: Any) -> str:
+        return normalize_language_code(v)
 
 
 class AgentStepTrace(BaseModel):

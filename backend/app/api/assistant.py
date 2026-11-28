@@ -42,6 +42,7 @@ async def chat_with_assistant(
         language=lang,
         db=db,
         user=current_user,
+        session_id=payload.session_id,
     )
 
     assistant_msg = ChatHistory(

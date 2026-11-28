@@ -20,6 +20,7 @@ import { useSpeech } from '../hooks/useSpeech';
 import { assistantApi, riskApi, weatherApi } from '../services/api';
 import { WeatherIcon } from './WeatherIcon';
 import { LocalLanguageSelector } from './LocalLanguageSelector';
+import { ReadAloudButton } from './ReadAloudButton';
 import { getSimpleWeatherPhrase } from '../theme/tokens';
 
 const I18N_UI = {
@@ -89,6 +90,28 @@ const I18N_UI = {
       'क्या कल सुबह यात्रा कर सकते हैं?',
     ],
   },
+  ur: {
+    buttonLabel: 'WeatherGPT سے پوچھیں',
+    assistantName: 'WeatherGPT AI',
+    placeholder: 'آواز یا ٹیکسٹ سے WeatherGPT سے پوچھیں...',
+    listening: 'اردو میں سنا جا رہا ہے...',
+    thinking: 'لائیو موسمی ڈیٹا چیک کیا جا رہا ہے...',
+    speaking: 'جواب سنایا جا رہا ہے...',
+    online: 'لائیو آن لائن',
+    micUnsupported: 'اس براؤزر میں مائیکروفون دستیاب نہیں ہے۔ نیچے ٹائپ کریں۔',
+    micDenied: 'مائیکروفون کی اجازت مسترد کر دی گئی ہے۔ براؤزر سیٹنگز میں اجازت دیں۔',
+    hearAlert: 'وارننگ سنیں',
+    askExplain: 'تفصیل سمجھیں',
+    replay: 'دوبارہ سنیں',
+    stop: 'بند کریں',
+    retry: 'دوبارہ کوشش کریں',
+    examples: [
+      'کیا کل حیدرآباد میں بارش ہوگی؟',
+      'دہلی اور حیدرآباد کے موسم کا موازنہ کریں',
+      'کیا آج کھیتی کے لیے موسم مناسب ہے؟',
+      'کیا کل صبح سفر محفوظ ہے؟',
+    ],
+  },
 };
 
 function detectRouteContext(pathname = '') {
@@ -109,6 +132,8 @@ export function FloatingAIAssistant() {
   const {
     activeLocation,
     language,
+    dir,
+    speechPrefs,
     weatherBundle,
     alerts,
     activeJourney,
@@ -116,8 +141,13 @@ export function FloatingAIAssistant() {
     setFloatingAssistantOpen,
     autoSpeak,
     animationsEnabled,
+    assistantMessages: messages,
+    assistantLoading: loading,
+    assistantError: sharedAssistantError,
+    askWeatherGPT,
   } = useWeather();
 
+  const speechHook = useSpeech(language, speechPrefs);
   const {
     isListening,
     isSpeaking,
@@ -129,46 +159,25 @@ export function FloatingAIAssistant() {
     speak,
     stopSpeaking,
     replayLast,
-  } = useSpeech(language);
+  } = speechHook;
 
   const ui = I18N_UI[language] || I18N_UI.en;
   const routeCtx = useMemo(() => detectRouteContext(location.pathname), [location.pathname]);
   const cur = weatherBundle?.current;
 
-  const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState('');
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [lastFailedQuery, setLastFailedQuery] = useState('');
   const [alertDismissedId, setAlertDismissedId] = useState(null);
   const bottomRef = useRef(null);
-  const loadedSessionRef = useRef(false);
-
-  // Sync persistent chat history once upon login without wiping active session on navigation
-  useEffect(() => {
-    if (!isAuthenticated || loadedSessionRef.current) return;
-    loadedSessionRef.current = true;
-    assistantApi
-      .history('floating-orb', 20)
-      .then((rows) => {
-        if (Array.isArray(rows) && rows.length > 0) {
-          setMessages(
-            rows.map((r) => ({
-              id: `hist-${r.id}`,
-              role: r.role,
-              text: r.content,
-              location: r.location_context,
-              source: r.data_sources?.[0] || 'Open-Meteo API',
-            }))
-          );
-        }
-      })
-      .catch(() => {});
-  }, [isAuthenticated]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading, floatingAssistantOpen]);
+
+  useEffect(() => {
+    if (sharedAssistantError) setError(sharedAssistantError);
+  }, [sharedAssistantError]);
 
   // Keyboard Escape support
   useEffect(() => {
@@ -210,15 +219,6 @@ export function FloatingAIAssistant() {
       setQuestion('');
       setError('');
       setLastFailedQuery('');
-      setLoading(true);
-
-      const userEntry = {
-        id: `u-${Date.now()}`,
-        role: 'user',
-        text: q,
-        location: activeLocation,
-      };
-      setMessages((prev) => [...prev, userEntry]);
 
       const journeyContext = activeJourney
         ? ` Active Journey: ${activeJourney.origin?.name} to ${activeJourney.destination?.name} (${activeJourney.transport_mode}, ${activeJourney.overall_hazard_level} hazard, ${activeJourney.summary_advice}).`
@@ -231,56 +231,24 @@ export function FloatingAIAssistant() {
           ? `[Context: Smart Travel Mode - emphasize route rain disruptions, wind gusts, visibility & CPCB AQI.${journeyContext}] `
           : '';
 
-      try {
-        let replyText = '';
-        let locUsed = activeLocation;
-        let dataSource = 'Open-Meteo API';
-
-        if (isAuthenticated) {
-          const res = await assistantApi.chat({
-            message: `${contextPrefix}${q}`,
-            location: activeLocation,
-            language,
-            session_id: 'floating-orb',
-          });
-          replyText = res.reply;
-          locUsed = res.location_used || activeLocation;
-          dataSource = res.data_sources?.[0] || 'Open-Meteo API';
-        } else {
-          const [fc, rk] = await Promise.all([
-            weatherApi.forecast({ location: activeLocation }),
-            riskApi.analyze({ location: activeLocation }),
-          ]);
-          const c = fc.current;
-          const tmr = fc.daily?.[1] || fc.daily?.[0];
-          const phrase = getSimpleWeatherPhrase(c, language);
-          locUsed = c.location_name;
-          dataSource = fc.source;
-          replyText =
-            language === 'hi'
-              ? `${c.location_name}: अभी ${c.temperature_c}°C (${c.condition_text}), बारिश संभावना ${c.rain_probability ?? 0}%, हवा ${c.wind_speed_kmh ?? 0} km/h। कल: ${tmr?.temp_min_c}°C–${tmr?.temp_max_c}°C, बारिश ${tmr?.rain_probability_max ?? 0}%। ${phrase}`
-              : language === 'te'
-              ? `${c.location_name}: ప్రస్తుతం ${c.temperature_c}°C (${c.condition_text}), వర్షం అవకాశం ${c.rain_probability ?? 0}%, గాలి ${c.wind_speed_kmh ?? 0} km/h. రేపు: ${tmr?.temp_min_c}°C–${tmr?.temp_max_c}°C, వర్షం ${tmr?.rain_probability_max ?? 0}%. ${phrase}`
-              : `${c.location_name}: Currently ${c.temperature_c}°C (${c.condition_text}), rain probability ${c.rain_probability ?? 0}%, wind ${c.wind_speed_kmh ?? 0} km/h. Tomorrow: ${tmr?.temp_min_c}°C–${tmr?.temp_max_c}°C, rain chance ${tmr?.rain_probability_max ?? 0}%. ${phrase} (Overall Risk: ${rk.overall_level}).`;
-        }
-
-        const aiId = `a-${Date.now()}`;
-        setMessages((prev) => [
-          ...prev,
-          { id: aiId, role: 'assistant', text: replyText, location: locUsed, source: dataSource },
-        ]);
-
-        if ((voiceOrigin || autoSpeak) && speechSynthesisSupported) {
-          speak(replyText, aiId, true);
-        }
-      } catch (err) {
+      const aiMsg = await askWeatherGPT(q, { contextPrefix });
+      if (!aiMsg) {
         setLastFailedQuery(q);
-        setError(err?.response?.data?.detail || 'Unable to connect to WeatherGPT AI right now.');
-      } finally {
-        setLoading(false);
+      } else if ((voiceOrigin || autoSpeak) && speechSynthesisSupported && speechPrefs.speechEnabled) {
+        speak(aiMsg.text, aiMsg.id, true);
       }
     },
-    [question, loading, activeLocation, routeCtx.key, isAuthenticated, language, autoSpeak, speechSynthesisSupported, speak]
+    [
+      question,
+      loading,
+      activeJourney,
+      routeCtx.key,
+      askWeatherGPT,
+      autoSpeak,
+      speechSynthesisSupported,
+      speechPrefs.speechEnabled,
+      speak,
+    ]
   );
 
   return (
@@ -301,7 +269,7 @@ export function FloatingAIAssistant() {
         onClick={() => setFloatingAssistantOpen(!floatingAssistantOpen)}
         aria-label={ui.buttonLabel}
         aria-expanded={floatingAssistantOpen}
-        className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40 flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-white/95 dark:bg-[#102620]/95 text-[#183A30] dark:text-white font-display font-bold text-xs shadow-elevated border border-[#21865B]/35 backdrop-blur-md min-h-[54px]"
+        className="fixed bottom-20 end-4 lg:bottom-6 lg:end-6 z-40 flex items-center gap-2.5 ps-2.5 pe-4 py-2 rounded-full bg-white/95 dark:bg-[#102620]/95 text-[#193D31] dark:text-white font-display font-bold text-xs shadow-elevated border border-[#238B62]/35 backdrop-blur-md min-h-[54px]"
       >
         {/* Glowing Multi-Layer AI Orb */}
         <span className="relative flex items-center justify-center w-10 h-10 rounded-full shrink-0">
@@ -330,8 +298,9 @@ export function FloatingAIAssistant() {
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
+            dir={dir}
             transition={{ duration: 0.22 }}
-            className="fixed inset-x-3 bottom-20 sm:inset-x-auto sm:bottom-24 sm:right-6 z-50 sm:w-[410px] max-h-[78vh] flex flex-col wg-card rounded-3xl shadow-elevated bg-white/95 dark:bg-[#0F211C]/95 border border-[#21865B]/30 overflow-hidden backdrop-blur-xl"
+            className="fixed inset-x-3 bottom-20 sm:inset-x-auto sm:bottom-24 sm:end-6 z-50 sm:w-[410px] max-h-[78vh] flex flex-col wg-card rounded-3xl shadow-elevated bg-white/95 dark:bg-[#0F211C]/95 border border-[#238B62]/30 overflow-hidden backdrop-blur-xl"
             role="dialog"
             aria-label={ui.assistantName}
           >
@@ -450,7 +419,7 @@ export function FloatingAIAssistant() {
                     <WeatherIcon code={cur?.weather_code} isDay={cur?.is_day} className="w-7 h-7 shrink-0" />
                     <span>
                       {cur
-                        ? `${cur.location_name}: ${cur.temperature_c}°C • ${cur.condition_text}. Ask anything in English, Telugu, or Hindi!`
+                        ? `${cur.location_name}: ${cur.temperature_c}°C • ${cur.condition_text}. Ask in English, Hindi, Telugu, or Urdu!`
                         : `Ask WeatherGPT for live weather, farm advice, or travel forecasts in ${activeLocation}.`}
                     </span>
                   </div>
@@ -486,23 +455,12 @@ export function FloatingAIAssistant() {
                     {msg.role === 'assistant' && (
                       <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#DCE9DF]/60 text-[10px] text-[#53675D]">
                         <span>{msg.source || 'Open-Meteo API'}</span>
-                        {speechSynthesisSupported && (
-                          <button
-                            type="button"
-                            onClick={() => speak(msg.text, msg.id)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#DCE9DF] text-[#21865B] font-bold"
-                          >
-                            {isSpeaking ? (
-                              <>
-                                <VolumeX className="w-3 h-3" /> {ui.stop}
-                              </>
-                            ) : (
-                              <>
-                                <Volume2 className="w-3 h-3" /> {ui.replay}
-                              </>
-                            )}
-                          </button>
-                        )}
+                        <ReadAloudButton
+                          id={`float-${msg.id}`}
+                          text={msg.text}
+                          compact
+                          speechHook={speechHook}
+                        />
                       </div>
                     )}
                   </div>

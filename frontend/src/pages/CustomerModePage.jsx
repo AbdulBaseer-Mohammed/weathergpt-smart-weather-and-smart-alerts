@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Calendar, Mic, Search, Share2, Umbrella } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useWeather } from '../context/WeatherContext';
 import { useSpeech } from '../hooks/useSpeech';
 import { WeatherIcon } from '../components/WeatherIcon';
 import { getSimpleWeatherPhrase } from '../theme/tokens';
 import { LocalLanguageSelector } from '../components/LocalLanguageSelector';
+import { ReadAloudButton } from '../components/ReadAloudButton';
 
 import { ConsumerBillingSection } from '../components/ConsumerBillingSection';
 
 export function CustomerModePage() {
-  const { activeLocation, weatherBundle, alerts, language, selectLocation } = useWeather();
-  const { isListening, speechRecognitionSupported, startListening } = useSpeech(language);
+  const { t } = useTranslation();
+  const { activeLocation, weatherBundle, alerts, language, dir, speechPrefs, selectLocation } = useWeather();
+  const speechHook = useSpeech(language, speechPrefs);
+  const { isListening, speechRecognitionSupported, startListening } = speechHook;
   const navigate = useNavigate();
   const [cityInput, setCityInput] = useState('');
 
@@ -24,18 +28,25 @@ export function CustomerModePage() {
     });
   };
 
+  const customerSpeechText = cur
+    ? `${cur.location_name}: ${cur.temperature_c}°C, ${cur.condition_text}. ${simpleAdvice}`
+    : '';
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6" dir={dir}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="px-3 py-1 rounded-full bg-[#E9F7EF] text-[#21865B] text-xs font-bold">
-            SIMPLE CUSTOMER MODE
+          <span className="px-3 py-1 rounded-full bg-[#EAF2ED] text-[#238B62] text-xs font-bold">
+            {t('dashboard.simpleViewBtn')}
           </span>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#183A30] dark:text-white mt-1">
-            Hello! Here is Today&apos;s Weather
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#193D31] dark:text-white mt-1">
+            {cur?.location_name || activeLocation}
           </h2>
         </div>
-        <LocalLanguageSelector />
+        <div className="flex flex-wrap items-center gap-2">
+          <ReadAloudButton id="customer-summary" text={customerSpeechText} compact speechHook={speechHook} />
+          <LocalLanguageSelector />
+        </div>
       </div>
 
       {/* Large Easy City Search + Voice Button */}

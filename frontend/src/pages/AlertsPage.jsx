@@ -21,6 +21,7 @@ import { useWeather } from '../context/WeatherContext';
 import { useSpeech } from '../hooks/useSpeech';
 import { RiskBadge } from '../components/RiskBadge';
 import { NotificationCenterPanel } from '../components/NotificationCenterPanel';
+import { ReadAloudButton } from '../components/ReadAloudButton';
 
 function CategoryIllustration({ category = '' }) {
   const c = category.toLowerCase();
@@ -70,7 +71,8 @@ export function AlertsPage() {
     pushToast,
   } = useWeather();
 
-  const { speak, speechSynthesisSupported } = useSpeech(language);
+  const speechHook = useSpeech(language);
+  const { speak, speechSynthesisSupported } = speechHook;
 
   const [history, setHistory] = useState([]);
   const [officialSources, setOfficialSources] = useState([]);
@@ -227,16 +229,13 @@ export function AlertsPage() {
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          {speechSynthesisSupported && (
-                            <button
-                              type="button"
-                              onClick={() => speak(spoken, `alert-${a.id}`)}
-                              aria-label="Listen to alert"
-                              className="p-2.5 rounded-xl bg-white border border-[#DCE9DF] text-[#21865B] min-h-[44px]"
-                            >
-                              <Volume2 className="w-4 h-4" />
-                            </button>
-                          )}
+                          <ReadAloudButton
+                            id={`alert-${a.id}`}
+                            text={spoken}
+                            compact
+                            showLabel={false}
+                            speechHook={speechHook}
+                          />
                           <button
                             onClick={() => handleDismiss(a.id)}
                             aria-label="Dismiss alert"

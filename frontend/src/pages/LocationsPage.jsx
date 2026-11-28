@@ -33,8 +33,8 @@ export function LocationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-2xl font-bold text-white">Saved Locations</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="font-display text-2xl font-extrabold text-[#193D31] dark:text-white">Saved Locations</h2>
+        <p className="text-xs text-[#64766C] dark:text-slate-400">
           Search cities via Open-Meteo Geocoding and switch your active dashboard location instantly.
         </p>
       </div>

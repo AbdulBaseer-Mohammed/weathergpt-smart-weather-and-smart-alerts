@@ -1,85 +1,108 @@
+import i18n from '../i18n';
+
 export const LANGUAGES = [
-  { code: 'en', label: 'English', speechLang: 'en-IN' },
-  { code: 'hi', label: 'हिन्दी', speechLang: 'hi-IN' },
-  { code: 'te', label: 'తెలుగు', speechLang: 'te-IN' },
+  {
+    code: 'en',
+    locale: 'en-IN',
+    speechLang: 'en-IN',
+    label: 'English',
+    nativeLabel: 'English',
+    english: 'English',
+    direction: 'ltr',
+    dir: 'ltr',
+  },
+  {
+    code: 'hi',
+    locale: 'hi-IN',
+    speechLang: 'hi-IN',
+    label: 'Hindi',
+    nativeLabel: 'हिंदी',
+    english: 'Hindi',
+    direction: 'ltr',
+    dir: 'ltr',
+  },
+  {
+    code: 'te',
+    locale: 'te-IN',
+    speechLang: 'te-IN',
+    label: 'Telugu',
+    nativeLabel: 'తెలుగు',
+    english: 'Telugu',
+    direction: 'ltr',
+    dir: 'ltr',
+  },
+  {
+    code: 'ur',
+    locale: 'ur-IN',
+    speechLang: 'ur-IN',
+    label: 'Urdu',
+    nativeLabel: 'اردو',
+    english: 'Urdu',
+    direction: 'rtl',
+    dir: 'rtl',
+  },
 ];
 
-export const TRANSLATIONS = {
-  en: {
-    tagline: 'Weather Made Simple. Life Made Smarter.',
-    nav: {
-      dashboard: 'Home',
-      farmer: 'Farmer Mode',
-      live: 'Live Weather',
-      forecast: 'Forecast',
-      assistant: 'Ask WeatherGPT',
-      alerts: 'Alerts',
-      risk: 'Risk Analysis',
-      locations: 'Saved Locations',
-      myDay: 'My Day Planner',
-      calendar: 'My Plans',
-      alarms: 'Smart Alarms',
-      emergency: 'Emergency Ready',
-      settings: 'Settings',
-      profile: 'Profile',
-    },
-    searchPlaceholder: 'Search city (e.g., Hyderabad, Mumbai, Bengaluru)...',
-    askPlaceholder: 'Ask WeatherGPT: Will heavy rainfall affect my travel tomorrow?',
-    checkAlerts: 'Run Smart Alert Check',
-    previewAlert: 'Preview Alert Notification',
-    downloadReport: 'Download Weather Report',
-  },
-  hi: {
-    tagline: 'मौसम आसान। जीवन बेहतर।',
-    nav: {
-      dashboard: 'होम',
-      farmer: 'किसान मोड',
-      live: 'लाइव मौसम',
-      forecast: 'पूर्वानुमान',
-      assistant: 'मौसम पूछें',
-      alerts: 'अलर्ट',
-      risk: 'जोखिम विश्लेषण',
-      locations: 'सहेजे गए स्थान',
-      myDay: 'मेरा दिन',
-      calendar: 'मेरी योजनाएं',
-      alarms: 'स्मार्ट अलार्म',
-      emergency: 'आपातकालीन मोड',
-      settings: 'सेटिंग्स',
-      profile: 'प्रोफ़ाइल',
-    },
-    searchPlaceholder: 'शहर खोजें (जैसे हैदराबाद, मुंबई, दिल्ली)...',
-    askPlaceholder: 'WeatherGPT से पूछें: क्या कल भारी बारिश मेरी यात्रा को प्रभावित करेगी?',
-    checkAlerts: 'स्मार्ट अलर्ट जांचें',
-    previewAlert: 'अलर्ट पूर्वावलोकन',
-    downloadReport: 'मौसम रिपोर्ट डाउनलोड करें',
-  },
-  te: {
-    tagline: 'వాతావరణం సులభం. జీవితం మరింత తెలివిగా.',
-    nav: {
-      dashboard: 'హోమ్',
-      farmer: 'రైతు మోడ్',
-      live: 'లైవ్ వాతావరణం',
-      forecast: 'అంచనా',
-      assistant: 'అడగండి',
-      alerts: 'హెచ్చరికలు',
-      risk: 'ప్రమాద విశ్లేషణ',
-      locations: 'సేవ్ చేసిన ప్రాంతాలు',
-      myDay: 'నా రోజు',
-      calendar: 'నా ప్లాన్లు',
-      alarms: 'స్మార్ట్ అలారాలు',
-      emergency: 'అత్యవసర మోడ్',
-      settings: 'సెట్టింగ్‌లు',
-      profile: 'ప్రొఫైల్',
-    },
-    searchPlaceholder: 'నగరం శోధించండి (ఉదా. హైదరాబాద్, విజయవాడ)...',
-    askPlaceholder: 'WeatherGPT ని అడగండి: రేపు భారీ వర్షం నా ప్రయాణాన్ని ప్రభావితం చేస్తుందా?',
-    checkAlerts: 'స్మార్ట్ అలర్ట్ తనిఖీ',
-    previewAlert: 'నోటిఫికేషన్ ప్రివ్యూ',
-    downloadReport: 'వాతావరణ నివేదిక డౌన్‌లోడ్',
-  },
+const LANGUAGE_ALIAS_MAP = {
+  en: 'en',
+  'en-in': 'en',
+  'en-us': 'en',
+  'en-gb': 'en',
+  english: 'en',
+  hi: 'hi',
+  'hi-in': 'hi',
+  hindi: 'hi',
+  'हिंदी': 'hi',
+  'हिन्दी': 'hi',
+  te: 'te',
+  'te-in': 'te',
+  telugu: 'te',
+  'తెలుగు': 'te',
+  ur: 'ur',
+  'ur-in': 'ur',
+  'ur-pk': 'ur',
+  urdu: 'ur',
+  'اردو': 'ur',
 };
 
+export function isSupportedLanguageInput(rawValue) {
+  if (!rawValue || typeof rawValue !== 'string') return false;
+  const cleaned = rawValue.trim().toLowerCase().replace(/_/g, '-');
+  if (!cleaned) return false;
+  if (LANGUAGE_ALIAS_MAP[cleaned]) return true;
+  const base = cleaned.split('-')[0];
+  return Boolean(LANGUAGE_ALIAS_MAP[base]);
+}
+
+export function normalizeLanguageCode(rawValue) {
+  if (!rawValue || typeof rawValue !== 'string') return 'en';
+  const cleaned = rawValue.trim().toLowerCase().replace(/_/g, '-');
+  if (LANGUAGE_ALIAS_MAP[cleaned]) {
+    return LANGUAGE_ALIAS_MAP[cleaned];
+  }
+  const base = cleaned.split('-')[0];
+  return LANGUAGE_ALIAS_MAP[base] || 'en';
+}
+
+export function getLanguageOption(rawValue) {
+  const code = normalizeLanguageCode(rawValue);
+  return LANGUAGES.find((item) => item.code === code) || LANGUAGES[0];
+}
+
+export function formatLanguageOptionLabel(lang) {
+  if (!lang) return 'English';
+  const primary = lang.nativeLabel || lang.label || 'English';
+  const secondary = lang.label || lang.english || '';
+  if (!secondary || primary.toLowerCase() === secondary.toLowerCase()) {
+    return primary;
+  }
+  return `${primary} (${secondary})`;
+}
+
 export function t(lang, path) {
-  const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  return path.split('.').reduce((acc, key) => (acc && acc[key] ? acc[key] : null), dict) || path;
+  const safeCode = normalizeLanguageCode(lang);
+  if (i18n.isInitialized) {
+    return i18n.t(path, { lng: safeCode });
+  }
+  return path;
 }

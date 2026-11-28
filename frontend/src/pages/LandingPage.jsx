@@ -428,7 +428,7 @@ export function LandingPage() {
               Designed for Everyone Across India
             </h2>
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#21865B]">
-              <Globe className="w-4 h-4" /> English • हिन्दी • తెలుగు
+              <Globe className="w-4 h-4" /> English • हिंदी • తెలుగు • اردو
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

@@ -18,6 +18,25 @@ def apply_schema_migrations(engine: Engine) -> None:
                     text("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'consumer'")
                 )
 
+    # 1b. Multilingual & voice preference columns on user_alert_preferences
+    if inspector.has_table("user_alert_preferences"):
+        pref_cols = {col["name"] for col in inspector.get_columns("user_alert_preferences")}
+        pref_stmts = []
+        if "preferred_voice_language" not in pref_cols:
+            pref_stmts.append("ALTER TABLE user_alert_preferences ADD COLUMN preferred_voice_language VARCHAR(16) NOT NULL DEFAULT 'en-IN'")
+        if "speech_enabled" not in pref_cols:
+            pref_stmts.append("ALTER TABLE user_alert_preferences ADD COLUMN speech_enabled BOOLEAN NOT NULL DEFAULT TRUE")
+        if "automatic_critical_alert_speech" not in pref_cols:
+            pref_stmts.append("ALTER TABLE user_alert_preferences ADD COLUMN automatic_critical_alert_speech BOOLEAN NOT NULL DEFAULT FALSE")
+        if "speech_speed" not in pref_cols:
+            pref_stmts.append("ALTER TABLE user_alert_preferences ADD COLUMN speech_speed FLOAT NOT NULL DEFAULT 1.0")
+        if "preferred_voice" not in pref_cols:
+            pref_stmts.append("ALTER TABLE user_alert_preferences ADD COLUMN preferred_voice VARCHAR(150) NOT NULL DEFAULT ''")
+        if pref_stmts:
+            with engine.begin() as conn:
+                for stmt in pref_stmts:
+                    conn.execute(text(stmt))
+
     # 2. WeatherGPT 2.0 notification_history additive columns
     if not inspector.has_table("notification_history"):
         return

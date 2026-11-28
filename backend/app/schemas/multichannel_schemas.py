@@ -96,7 +96,7 @@ class MultiChannelTestRequest(BaseModel):
         default="LEVEL_3",
         pattern="^(LEVEL_1|LEVEL_2|LEVEL_3|LEVEL_4)$",
     )
-    language: Optional[str] = Field(default=None, pattern="^(en|hi|te)$")
+    language: Optional[str] = Field(default=None, pattern="^(en|hi|te|ur)$")
     mode: str = Field(default="farmer", pattern="^(farmer|city)$")
     location: Optional[str] = None
     channels: Optional[List[str]] = None  # e.g. ["whatsapp", "sms", "push", "in_app"]

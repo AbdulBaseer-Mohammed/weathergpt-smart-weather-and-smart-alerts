@@ -26,20 +26,25 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWeather } from '../context/WeatherContext';
+import { useTranslation } from 'react-i18next';
+import { useSpeech } from '../hooks/useSpeech';
 import { travelApi } from '../services/api';
 import { TravelMap } from '../components/TravelMap';
 import { RiskBadge } from '../components/RiskBadge';
+import { ReadAloudButton } from '../components/ReadAloudButton';
 
 const TRANSPORT_MODES = [
-  { id: 'transit', label: 'Public Transit', icon: TrainFront },
-  { id: 'driving', label: 'Driving', icon: Car },
-  { id: 'walking', label: 'Walking', icon: Footprints },
-  { id: 'cycling', label: 'Cycling', icon: Bike },
+  { id: 'transit', key: 'travel.publicTransit', icon: TrainFront },
+  { id: 'driving', key: 'travel.driving', icon: Car },
+  { id: 'walking', key: 'travel.walking', icon: Footprints },
+  { id: 'cycling', key: 'travel.cycling', icon: Bike },
 ];
 
 export function TravelModePage() {
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
-  const { activeLocation, savedLocations, setFloatingAssistantOpen, setActiveJourney } = useWeather();
+  const { activeLocation, savedLocations, setFloatingAssistantOpen, setActiveJourney, language, dir, speechPrefs } = useWeather();
+  const speechHook = useSpeech(language, speechPrefs);
 
   const [transportMode, setTransportMode] = useState(() => {
     const saved = localStorage.getItem('wg_travel_mode');
@@ -200,26 +205,26 @@ export function TravelModePage() {
   const activeRoute = allRoutes[selectedRouteIdx] || journey?.primary_route;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" dir={dir}>
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-extrabold text-[#183A30] dark:text-white flex items-center gap-2">
-            <Navigation className="w-6 h-6 text-[#21865B]" />
-            Smart Travel Mode — Journey Weather & AQI Intelligence
+          <h2 className="font-display text-2xl font-extrabold text-[#193D31] dark:text-white flex items-center gap-2">
+            <Navigation className="w-6 h-6 text-[#238B62]" />
+            {t('travel.title')}
           </h2>
-          <p className="text-xs text-[#53675D] dark:text-slate-300">
-            See real transit stops, corridor weather segments, hazards, and India CPCB AQI hotspots between Point A and Point B.
+          <p className="text-xs text-[#64766C] dark:text-slate-300">
+            {t('travel.subtitle')}
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setFloatingAssistantOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#E9F7EF] hover:bg-[#d6f0e1] text-[#183A30] border border-[#21865B]/30 text-xs font-bold"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#EAF2ED] hover:bg-[#d6ebe0] text-[#193D31] border border-[#238B62]/30 text-xs font-bold"
         >
-          <Sparkles className="w-4 h-4 text-[#21865B]" />
-          Ask AI About This Trip
+          <Sparkles className="w-4 h-4 text-[#238B62]" />
+          {t('nav.assistant')}
         </button>
       </div>
 
@@ -240,12 +245,12 @@ export function TravelModePage() {
                     onClick={() => handleModeChange(m.id)}
                     className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold border transition-colors ${
                       active
-                        ? 'bg-[#21865B] text-white border-[#21865B] shadow-sm'
-                        : 'bg-[#F5FAF6] text-[#183A30] border-[#DCE9DF] hover:border-[#21865B]'
+                        ? 'bg-[#238B62] text-white border-[#238B62] shadow-sm'
+                        : 'bg-[#F2F6F3] text-[#193D31] border-[#DCE7E0] hover:border-[#238B62]'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
-                    {m.label}
+                    {t(m.key)}
                   </button>
                 );
               })}
@@ -255,17 +260,17 @@ export function TravelModePage() {
             <div className="space-y-3 relative">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-extrabold uppercase text-[#21865B]">FROM: Starting Point</label>
+                  <label className="text-[11px] font-extrabold uppercase text-[#238B62]">{t('travel.fromLabel')}</label>
                   <button
                     type="button"
                     onClick={handleUseGps}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0284C7] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#3799D0] hover:underline"
                   >
-                    <LocateFixed className="w-3.5 h-3.5" /> Use GPS
+                    <LocateFixed className="w-3.5 h-3.5" /> {t('travel.useGps')}
                   </button>
                 </div>
                 <div className="relative">
-                  <MapPin className="w-4 h-4 text-[#21865B] absolute left-3 top-3" />
+                  <MapPin className="w-4 h-4 text-[#238B62] absolute start-3 top-3" />
                   <input
                     type="text"
                     value={fromQuery}
@@ -275,7 +280,7 @@ export function TravelModePage() {
                       fetchAutocomplete(e.target.value, setFromSuggestions);
                     }}
                     placeholder="e.g. Hyderabad Airport, Telangana"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#F5FAF6] border border-[#DCE9DF] text-xs text-[#183A30] focus:border-[#21865B] focus:outline-none"
+                    className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-[#F2F6F3] border border-[#DCE7E0] text-xs text-[#193D31] focus:border-[#238B62] focus:outline-none"
                   />
                   {fromSuggestions.length > 0 && (
                     <div className="mt-1 rounded-xl bg-white border border-[#DCE9DF] shadow-md max-h-44 overflow-y-auto z-30 relative">
@@ -319,9 +324,9 @@ export function TravelModePage() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-extrabold uppercase text-rose-600 mb-1">TO: Destination</label>
+                <label className="block text-[11px] font-extrabold uppercase text-[#E76F51] mb-1">{t('travel.toLabel')}</label>
                 <div className="relative">
-                  <Compass className="w-4 h-4 text-rose-600 absolute left-3 top-3" />
+                  <Compass className="w-4 h-4 text-[#E76F51] absolute start-3 top-3" />
                   <input
                     type="text"
                     value={toQuery}
@@ -331,7 +336,7 @@ export function TravelModePage() {
                       fetchAutocomplete(e.target.value, setToSuggestions);
                     }}
                     placeholder="e.g. Charminar, Hyderabad or Vijayawada"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#F5FAF6] border border-[#DCE9DF] text-xs text-[#183A30] focus:border-[#21865B] focus:outline-none"
+                    className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-[#F2F6F3] border border-[#DCE7E0] text-xs text-[#193D31] focus:border-[#238B62] focus:outline-none"
                   />
                   {toSuggestions.length > 0 && (
                     <div className="mt-1 rounded-xl bg-white border border-[#DCE9DF] shadow-md max-h-44 overflow-y-auto z-30 relative">
@@ -441,16 +446,16 @@ export function TravelModePage() {
                   type="button"
                   onClick={() => runPlanJourney()}
                   disabled={planning}
-                  className="flex-1 py-3 px-4 rounded-2xl bg-[#21865B] hover:bg-[#176645] text-white font-display font-extrabold text-sm shadow-sm disabled:opacity-60"
+                  className="flex-1 py-3 px-4 rounded-2xl bg-[#238B62] hover:bg-[#193D31] text-white font-display font-extrabold text-sm shadow-sm disabled:opacity-60"
                 >
-                  {planning ? 'Analyzing Route, Weather & AQI...' : 'PLAN MY JOURNEY'}
+                  {planning ? t('travel.planningButton') : t('travel.planButton')}
                 </button>
                 <button
                   type="button"
                   onClick={handleClear}
-                  title="Clear and Reset"
-                  aria-label="Clear journey"
-                  className="p-3 rounded-2xl bg-[#F5FAF6] border border-[#DCE9DF] text-[#53675D] hover:text-rose-600"
+                  title={t('common.clear')}
+                  aria-label={t('common.clear')}
+                  className="p-3 rounded-2xl bg-[#F2F6F3] border border-[#DCE7E0] text-[#64766C] hover:text-[#E76F51]"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>
@@ -531,14 +536,20 @@ export function TravelModePage() {
             </div>
 
             {activeRoute && (
-              <div className="flex items-center gap-4 text-right shrink-0">
+              <div className="flex items-center gap-4 text-end shrink-0">
+                <ReadAloudButton
+                  id="travel-journey-summary"
+                  text={`${journey.origin.name} to ${journey.destination.name}. ${journey.summary_advice}. Distance ${activeRoute.distance_km} km.`}
+                  compact
+                  speechHook={speechHook}
+                />
                 <div>
-                  <p className="text-[11px] font-bold text-[#53675D]">Distance</p>
-                  <p className="font-display text-xl font-black text-[#183A30]">{activeRoute.distance_km} km</p>
+                  <p className="text-[11px] font-bold text-[#64766C]">Distance</p>
+                  <p className="font-display text-xl font-black text-[#193D31] ltr-keep">{activeRoute.distance_km} km</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold text-[#53675D]">Est. Time</p>
-                  <p className="font-display text-xl font-black text-[#21865B]">{Math.round(activeRoute.duration_minutes)} min</p>
+                  <p className="text-[11px] font-bold text-[#64766C]">Est. Time</p>
+                  <p className="font-display text-xl font-black text-[#238B62] ltr-keep">{Math.round(activeRoute.duration_minutes)} min</p>
                 </div>
               </div>
             )}

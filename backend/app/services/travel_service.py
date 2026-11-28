@@ -220,8 +220,8 @@ async def _reverse_geocode_place(lat: float, lon: float, cfg: Settings) -> str:
     return f"{lat:.2f}, {lon:.2f}"
 
 
-async def _fetch_osm_transit_stops(lat: float, lon: float, cfg: Settings, radius_m: int = 2400) -> List[TransitStopSchema]:
-    """Query Overpass API for real Metro, Railway, and Bus stations near a coordinate."""
+async def _fetch_osm_transit_stops(lat: float, lon: float, cfg: Settings, radius_m: int = 3400) -> List[TransitStopSchema]:
+    """Query Overpass API (with mirror fallback) for real Metro, Railway, and Bus stations near a coordinate."""
     query = (
         f"[out:json][timeout:8];("
         f'node["railway"~"station|halt|subway_entrance"](around:{radius_m},{lat},{lon});'
@@ -231,38 +231,43 @@ async def _fetch_osm_transit_stops(lat: float, lon: float, cfg: Settings, radius
     )
     stops: List[TransitStopSchema] = []
     seen_names = set()
-    try:
-        async with httpx.AsyncClient(timeout=9.0, headers=NOMINATIM_HEADERS) as client:
-            resp = await client.post(cfg.OVERPASS_URL, data={"data": query})
-            if resp.status_code == 200:
-                for el in resp.json().get("elements") or []:
-                    tags = el.get("tags") or {}
-                    name = (tags.get("name") or "").strip()
-                    if not name or name.lower() in seen_names:
-                        continue
-                    seen_names.add(name.lower())
-                    slat = float(el["lat"])
-                    slon = float(el["lon"])
-                    dist_m = int(haversine_km(lat, lon, slat, slon) * 1000)
-                    stop_type = (
-                        "metro"
-                        if tags.get("station") == "subway" or tags.get("railway") == "subway_entrance"
-                        else "rail"
-                        if tags.get("railway") in ("station", "halt")
-                        else "bus"
-                    )
-                    stops.append(
-                        TransitStopSchema(
-                            name=name,
-                            stop_type=stop_type,
-                            latitude=slat,
-                            longitude=slon,
-                            distance_from_point_m=dist_m,
-                            source="OpenStreetMap Overpass API",
+    endpoints = [cfg.OVERPASS_URL, "https://overpass.kumi.systems/api/interpreter"]
+    for ep in endpoints:
+        try:
+            async with httpx.AsyncClient(timeout=8.5, headers=NOMINATIM_HEADERS) as client:
+                resp = await client.post(ep, data={"data": query})
+                if resp.status_code == 200:
+                    elements = resp.json().get("elements") or []
+                    for el in elements:
+                        tags = el.get("tags") or {}
+                        name = (tags.get("name:en") or tags.get("name") or "").strip()
+                        if not name or name.lower() in seen_names:
+                            continue
+                        seen_names.add(name.lower())
+                        slat = float(el["lat"])
+                        slon = float(el["lon"])
+                        dist_m = int(haversine_km(lat, lon, slat, slon) * 1000)
+                        stop_type = (
+                            "metro"
+                            if tags.get("station") == "subway" or tags.get("railway") == "subway_entrance"
+                            else "rail"
+                            if tags.get("railway") in ("station", "halt")
+                            else "bus"
                         )
-                    )
-    except Exception:
-        pass
+                        stops.append(
+                            TransitStopSchema(
+                                name=name,
+                                stop_type=stop_type,
+                                latitude=slat,
+                                longitude=slon,
+                                distance_from_point_m=dist_m,
+                                source="OpenStreetMap Overpass API",
+                            )
+                        )
+                    if stops:
+                        break
+        except Exception:
+            continue
     stops.sort(key=lambda s: s.distance_from_point_m or 999999)
     return stops[:8]
 

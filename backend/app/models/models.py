@@ -104,6 +104,11 @@ class UserAlertPreference(Base):
     in_app_notifications = Column(Boolean, default=True, nullable=False)
     email_notifications = Column(Boolean, default=False, nullable=False)
     monitored_locations = Column(JSON, default=list, nullable=False)
+    preferred_voice_language = Column(String(16), default="en-IN", nullable=False)
+    speech_enabled = Column(Boolean, default=True, nullable=False)
+    automatic_critical_alert_speech = Column(Boolean, default=False, nullable=False)
+    speech_speed = Column(Float, default=1.0, nullable=False)
+    preferred_voice = Column(String(150), default="", nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
     user = relationship("User", back_populates="alert_preferences")

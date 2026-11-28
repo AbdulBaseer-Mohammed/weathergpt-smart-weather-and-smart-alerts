@@ -12,6 +12,7 @@ LANGUAGE_NAMES = {
     "en": "English",
     "hi": "Hindi (Devanagari script)",
     "te": "Telugu (Telugu script)",
+    "ur": "Urdu (Urdu Nastaliq script — اردو; do NOT use Roman Urdu, keep numbers and proper city names readable)",
 }
 
 
@@ -70,6 +71,24 @@ def build_deterministic_recommendations(
         recs.append(f"మొత్తం వాతావరణ ప్రమాద స్థాయి: {overall} (Open-Meteo డేటా ఆధారిత సూచన మాత్రమే, అధికారిక ప్రభుత్వ హెచ్చరిక కాదు).")
         return recs
 
+    if language == "ur":
+        if rain_prob >= 60 or rain_sum >= 10:
+            recs.append(f"سفر اور چھتری: بارش کا امکان {rain_prob:.0f}% ({rain_sum:.1f} ملی میٹر متوقع) ہے — ساتھ چھتری یا برساتی رکھیں۔")
+        else:
+            recs.append(f"سفر: بارش کا امکان کم ہے ({rain_prob:.0f}%)، معمول کے سفر کے لیے موسم مناسب ہے۔")
+        if rain_prob >= 55 or rain_sum >= 10:
+            recs.append("زراعت: بارش کے باعث کھاد یا کیڑے مار دوا کا اسپرے مؤخر کریں اور کھیتوں میں نکاسی آب چیک کریں۔")
+        elif wind_max >= 35:
+            recs.append(f"زراعت: تیز ہوا ({wind_max:.1f} کلومیٹر/گھنٹہ) کے دوران اسپرے سے گریز کریں اور صبح سویرے آبپاشی کریں۔")
+        else:
+            recs.append("زراعت: کھیت کے کام اور صبح کے وقت آبپاشی کے لیے موسم موزوں ہے۔")
+        if temp_max >= 38:
+            recs.append(f"گرمی سے بچاؤ: زیادہ سے زیادہ درجہ حرارت {temp_max:.1f}°C رہ سکتا ہے — دوپہر 12 سے 4 بجے تک دھوپ سے بچیں اور پانی زیادہ پئیں۔")
+        if wind_max >= 40:
+            recs.append(f"تیز ہوا: {wind_max:.1f} کلومیٹر/گھنٹہ تک تیز ہوائیں چل سکتی ہیں — ہائی وے پر احتیاط سے ڈرائیو کریں۔")
+        recs.append(f"مجموعی موسمی خطرہ: {overall} (Open-Meteo ڈیٹا پر مبنی مشورہ، سرکاری وارننگ نہیں)۔")
+        return recs
+
     # Default: English
     if rain_prob >= 60 or rain_sum >= 10:
         recs.append(
@@ -122,10 +141,12 @@ async def run_advisory_agent(
     alert_result: Dict[str, Any],
     intent_tags: List[str],
     language: str = "en",
+    secondary_weather_bundle: Dict[str, Any] = None,
+    secondary_risk_analysis: Dict[str, Any] = None,
 ) -> Dict[str, Any]:
     """
     AGENT 4: ADVISORY AGENT
-    Synthesizes grounded, natural-language weather guidance in English, Hindi, or Telugu
+    Synthesizes grounded, natural-language weather guidance in English, Hindi, Telugu, or Urdu
     using OpenAI when configured, or a deterministic grounded synthesizer otherwise.
     """
     started = time.perf_counter()
@@ -174,18 +195,29 @@ async def run_advisory_agent(
         "official_feeds_checked": alert_result.get("official_sources", []),
         "recommendations": recommendations,
     }
+    if secondary_weather_bundle and secondary_risk_analysis:
+        grounded_context["comparison_city"] = {
+            "location": secondary_weather_bundle["current"]["location_name"],
+            "current_weather": secondary_weather_bundle["current"],
+            "tomorrow": (secondary_weather_bundle.get("daily") or [None, None])[1],
+            "risk_level": secondary_risk_analysis.get("overall_level"),
+            "risk_score": secondary_risk_analysis.get("overall_score"),
+        }
 
     llm_mode = "deterministic_fallback"
     reply_text = ""
 
     if settings.OPENAI_API_KEY and not settings.OPENAI_API_KEY.startswith("your-"):
         try:
-            llm = ChatOpenAI(
-                api_key=settings.OPENAI_API_KEY,
-                model=settings.OPENAI_MODEL,
-                temperature=0.2,
-                timeout=20,
-            )
+            llm_kwargs = {
+                "api_key": settings.OPENAI_API_KEY,
+                "model": settings.resolved_openai_model,
+                "temperature": 0.2,
+                "timeout": 20,
+            }
+            if settings.resolved_openai_base_url:
+                llm_kwargs["base_url"] = settings.resolved_openai_base_url
+            llm = ChatOpenAI(**llm_kwargs)
             target_lang = LANGUAGE_NAMES.get(language, "English")
             system_prompt = (
                 "You are WeatherGPT Advisory Agent, an accurate, safety-focused AI weather assistant.\n"
@@ -218,6 +250,8 @@ async def run_advisory_agent(
             alert_result=alert_result,
             recommendations=recommendations,
             language=language,
+            secondary_weather_bundle=secondary_weather_bundle,
+            secondary_risk_analysis=secondary_risk_analysis,
         )
 
     duration_ms = int((time.perf_counter() - started) * 1000)
@@ -252,6 +286,8 @@ def _build_grounded_fallback_reply(
     alert_result: Dict[str, Any],
     recommendations: List[str],
     language: str,
+    secondary_weather_bundle: Dict[str, Any] = None,
+    secondary_risk_analysis: Dict[str, Any] = None,
 ) -> str:
     current = weather_bundle["current"]
     daily = weather_bundle.get("daily") or []
@@ -259,6 +295,59 @@ def _build_grounded_fallback_reply(
     loc = current["location_name"]
     country = f", {current['country']}" if current.get("country") else ""
     alerts = alert_result.get("active_alerts", [])
+
+    # Multi-city comparison block
+    if secondary_weather_bundle and secondary_risk_analysis:
+        sec_cur = secondary_weather_bundle["current"]
+        sec_daily = secondary_weather_bundle.get("daily") or []
+        sec_tmr = sec_daily[1] if len(sec_daily) > 1 else (sec_daily[0] if sec_daily else {})
+        sec_loc = sec_cur["location_name"]
+        if language == "ur":
+            return (
+                f"**{loc} بمقابلہ {sec_loc} — موسمی موازنہ**\n"
+                f"- **{loc}:** {current.get('temperature_c')}°C ({current.get('condition_text')})، نمی {current.get('humidity')}%، ہوا {current.get('wind_speed_kmh')} km/h، کل بارش کا امکان {tomorrow.get('rain_probability_max', 0)}%، خطرہ: {risk_analysis['overall_level']}\n"
+                f"- **{sec_loc}:** {sec_cur.get('temperature_c')}°C ({sec_cur.get('condition_text')})، نمی {sec_cur.get('humidity')}%، ہوا {sec_cur.get('wind_speed_kmh')} km/h، کل بارش کا امکان {sec_tmr.get('rain_probability_max', 0)}%، خطرہ: {secondary_risk_analysis['overall_level']}\n\n"
+                f"_ذریعہ: {weather_bundle['source']}_"
+            )
+        if language == "hi":
+            return (
+                f"**{loc} बनाम {sec_loc} — मौसम तुलना**\n"
+                f"- **{loc}:** {current.get('temperature_c')}°C ({current.get('condition_text')}), आर्द्रता {current.get('humidity')}%, हवा {current.get('wind_speed_kmh')} km/h, कल बारिश संभावना {tomorrow.get('rain_probability_max', 0)}%, जोखिम: {risk_analysis['overall_level']}\n"
+                f"- **{sec_loc}:** {sec_cur.get('temperature_c')}°C ({sec_cur.get('condition_text')}), आर्द्रता {sec_cur.get('humidity')}%, हवा {sec_cur.get('wind_speed_kmh')} km/h, कल बारिश संभावना {sec_tmr.get('rain_probability_max', 0)}%, जोखिम: {secondary_risk_analysis['overall_level']}\n\n"
+                f"_स्रोत: {weather_bundle['source']}_"
+            )
+        if language == "te":
+            return (
+                f"**{loc} vs {sec_loc} — వాతావరణ పోలిక**\n"
+                f"- **{loc}:** {current.get('temperature_c')}°C ({current.get('condition_text')}), తేమ {current.get('humidity')}%, గాలి {current.get('wind_speed_kmh')} km/h, రేపు వర్షం అవకాశం {tomorrow.get('rain_probability_max', 0)}%, ప్రమాదం: {risk_analysis['overall_level']}\n"
+                f"- **{sec_loc}:** {sec_cur.get('temperature_c')}°C ({sec_cur.get('condition_text')}), తేమ {sec_cur.get('humidity')}%, గాలి {sec_cur.get('wind_speed_kmh')} km/h, రేపు వర్షం అవకాశం {sec_tmr.get('rain_probability_max', 0)}%, ప్రమాదం: {secondary_risk_analysis['overall_level']}\n\n"
+                f"_డేటా మూలం: {weather_bundle['source']}_"
+            )
+        return (
+            f"**Weather Comparison: {loc} vs {sec_loc}**\n"
+            f"- **{loc}:** {current.get('temperature_c')}°C (feels {current.get('feels_like_c')}°C), {current.get('condition_text')}, Humidity {current.get('humidity')}%, Wind {current.get('wind_speed_kmh')} km/h, Rain prob tomorrow {tomorrow.get('rain_probability_max', 0)}%, Risk: {risk_analysis['overall_level']}\n"
+            f"- **{sec_loc}:** {sec_cur.get('temperature_c')}°C (feels {sec_cur.get('feels_like_c')}°C), {sec_cur.get('condition_text')}, Humidity {sec_cur.get('humidity')}%, Wind {sec_cur.get('wind_speed_kmh')} km/h, Rain prob tomorrow {sec_tmr.get('rain_probability_max', 0)}%, Risk: {secondary_risk_analysis['overall_level']}\n\n"
+            f"_Source: {weather_bundle['source']}_"
+        )
+
+    if language == "ur":
+        lines = [
+            f"**{loc}{country} کے لیے موسمی تجزیہ**",
+            f"- **موجودہ صورتحال:** {current.get('temperature_c')}°C (محسوس {current.get('feels_like_c')}°C)، {current.get('condition_text')}، نمی {current.get('humidity')}%، ہوا {current.get('wind_speed_kmh')} km/h۔",
+        ]
+        if tomorrow:
+            lines.append(
+                f"- **کل کی پیشگوئی ({tomorrow.get('date')}):** {tomorrow.get('temp_min_c')}°C تا {tomorrow.get('temp_max_c')}°C، {tomorrow.get('condition_text')}، بارش کا امکان {tomorrow.get('rain_probability_max')}% ({tomorrow.get('precipitation_sum_mm')} ملی میٹر)۔"
+            )
+        lines.append(
+            f"- **خطرے کا اندازہ:** مجموعی سطح **{risk_analysis['overall_level']}** ({risk_analysis['overall_score']}/100)۔"
+        )
+        if alerts:
+            lines.append(f"- **فعال الرٹس:** {len(alerts)} الرٹ فعال — {alerts[0]['title']}۔")
+        lines.append("\n**عملی مشورے:**")
+        lines.extend(f"- {r}" for r in recommendations)
+        lines.append(f"\n_ذریعہ: {weather_bundle['source']} | اپ ڈیٹ: {current['observed_at']}_")
+        return "\n".join(lines)
 
     if language == "hi":
         lines = [

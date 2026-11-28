@@ -33,11 +33,11 @@ export function MyDayPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-white flex items-center gap-2">
-            <Sun className="w-6 h-6 text-amber-300" />
-            My Day Activity Planner — {activeLocation}
+          <h2 className="font-display text-2xl font-extrabold text-[#193D31] dark:text-white flex items-center gap-2">
+            <Sun className="w-6 h-6 text-[#F3B44A]" />
+            My Day Activity Planner — <span className="text-[#238B62]">{activeLocation}</span>
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#64766C] dark:text-slate-400">
             24-hour time-window guidance grounded in Open-Meteo hourly telemetry
           </p>
         </div>

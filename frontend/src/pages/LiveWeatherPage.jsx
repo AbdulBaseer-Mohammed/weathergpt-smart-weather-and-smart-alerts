@@ -1,96 +1,205 @@
-import { Compass, Droplets, Eye, Gauge, MapPin, Navigation, Sun, Wind } from 'lucide-react';
+import {
+  Droplets,
+  Gauge,
+  Navigation,
+  RefreshCw,
+  Sun,
+  Sunrise,
+  Sunset,
+  Thermometer,
+  Wind,
+  Eye,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useWeather } from '../context/WeatherContext';
-import { WeatherIcon } from '../components/WeatherIcon';
+import { useSpeech } from '../hooks/useSpeech';
 import { MetricCard } from '../components/MetricCard';
+import { WeatherIcon } from '../components/WeatherIcon';
+import { RiskBadge } from '../components/RiskBadge';
+import { ReadAloudButton } from '../components/ReadAloudButton';
+
+function formatSunTime(isoStr) {
+  if (!isoStr) return '--';
+  try {
+    const dt = new Date(isoStr);
+    if (Number.isNaN(dt.getTime())) return String(isoStr).slice(11, 16) || '--';
+    return dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '--';
+  }
+}
 
 export function LiveWeatherPage() {
-  const { weatherBundle, loadingWeather, loadWeatherData, activeLocation } = useWeather();
-  const current = weatherBundle?.current;
+  const { t } = useTranslation();
+  const {
+    weatherBundle,
+    riskAnalysis,
+    loadingWeather,
+    loadWeatherData,
+    activeLocation,
+    language,
+    dir,
+    speechPrefs,
+  } = useWeather();
 
-  if (loadingWeather && !current) {
-    return <div className="glass-card rounded-3xl p-10 text-center text-slate-300">Loading live telemetry...</div>;
-  }
+  const speechHook = useSpeech(language, speechPrefs);
+  const current = weatherBundle?.current;
+  const today = weatherBundle?.daily?.[0];
 
   if (!current) {
-    return <div className="glass-card rounded-3xl p-10 text-center text-slate-300">Search a city to view live telemetry.</div>;
+    return (
+      <div className="wg-card rounded-3xl p-10 text-center text-[#64766C]" dir={dir}>
+        {t('common.loading')}
+      </div>
+    );
   }
 
-  const bbox = `${current.longitude - 0.25},${current.latitude - 0.25},${current.longitude + 0.25},${current.latitude + 0.25}`;
-  const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${current.latitude},${current.longitude}`;
+  const bbox = `${current.longitude - 0.12}%2C${current.latitude - 0.08}%2C${current.longitude + 0.12}%2C${current.latitude + 0.08}`;
+  const sunriseStr = formatSunTime(today?.sunrise);
+  const sunsetStr = formatSunTime(today?.sunset);
+  const liveSpeechText = `${current.location_name}: ${current.temperature_c}°C, ${current.condition_text}. ${t('live.feelsLike')} ${current.feels_like_c}°C. ${t('live.humidity')} ${current.humidity}%. ${t('live.windSpeed')} ${current.wind_speed_kmh} km/h.`;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="max-w-6xl mx-auto space-y-6" dir={dir}>
+      {/* Page Heading */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-white">Live Weather Telemetry</h2>
-          <p className="text-xs text-slate-400">
-            Real-time observation for {current.location_name} ({current.latitude.toFixed(4)}, {current.longitude.toFixed(4)})
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#193D31] dark:text-white">
+            {t('live.title')} — <span className="text-[#238B62]">{current.location_name}</span>
+          </h2>
+          <p className="text-xs text-[#64766C] dark:text-slate-400 mt-0.5 ltr-keep">
+            Coordinates {current.latitude.toFixed(3)}, {current.longitude.toFixed(3)} • {weatherBundle.source}
           </p>
         </div>
-        <button
-          onClick={() => loadWeatherData({ location: activeLocation })}
-          className="px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25"
-        >
-          Sync Now
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <ReadAloudButton id="live-weather-summary" text={liveSpeechText} compact speechHook={speechHook} />
+          <button
+            type="button"
+            onClick={() => loadWeatherData({ location: activeLocation })}
+            disabled={loadingWeather}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#132622] border border-[#DCE7E0] dark:border-slate-700 text-xs font-bold text-[#193D31] dark:text-white hover:border-[#238B62]"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-[#238B62] ${loadingWeather ? 'animate-spin' : ''}`} />
+            {t('live.syncNow')}
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="glass-card rounded-3xl p-6 flex flex-col justify-between">
-          <div className="flex items-center gap-4">
-            <WeatherIcon code={current.weather_code} isDay={current.is_day} className="w-16 h-16" />
+      {/* Primary Hero + Geospatial Map */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <div className="lg:col-span-2 wg-card rounded-3xl p-6 flex flex-col justify-between bg-white dark:bg-[#132622] border border-[#DCE7E0]">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-4xl font-display font-extrabold text-white">{current.temperature_c}°C</p>
-              <p className="text-sm text-cyan-300 font-medium">{current.condition_text}</p>
-              <p className="text-xs text-slate-400 mt-1">Feels like {current.feels_like_c}°C</p>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#238B62]">
+                {current.location_name}
+              </p>
+              <div className="mt-2 flex items-baseline gap-1.5 ltr-keep">
+                <span className="font-display text-5xl sm:text-6xl font-black text-[#193D31] dark:text-white tabular-nums leading-none">
+                  {current.temperature_c ?? '--'}
+                </span>
+                <span className="text-2xl font-extrabold text-[#238B62]">°C</span>
+              </div>
+              <p className="mt-2 text-base font-bold text-[#193D31] dark:text-slate-100">
+                {current.condition_text}
+              </p>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-[#DCEFFA] shrink-0">
+              <WeatherIcon code={current.weather_code} isDay={current.is_day} className="w-12 h-12" />
             </div>
           </div>
 
-          <div className="mt-6 space-y-2 text-xs text-slate-300 border-t border-slate-800 pt-4">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Timezone</span>
-              <span className="font-medium text-white">{current.timezone}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Observed At</span>
-              <span className="font-medium text-white">{current.observed_at}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Data Source</span>
-              <span className="font-medium text-cyan-300">{current.source}</span>
+          <div className="mt-6 pt-4 border-t border-[#DCE7E0] dark:border-slate-700 flex items-center justify-between gap-2 text-xs">
+            <span className="text-[#64766C] dark:text-slate-300 font-semibold ltr-keep">
+              {t('live.feelsLike')}: <strong className="text-[#193D31] dark:text-white">{current.feels_like_c ?? '--'}°C</strong>
+            </span>
+            <div className="flex items-center gap-2">
+              {current.uv_index != null && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF4E0] text-[#7A4A06] font-bold text-[11px] ltr-keep">
+                  <Sun className="w-3 h-3" /> UV {current.uv_index}
+                </span>
+              )}
+              {riskAnalysis && <RiskBadge level={riskAnalysis.overall_level} />}
             </div>
           </div>
         </div>
 
-        {/* Interactive Weather Map Visualization */}
-        <div className="lg:col-span-2 glass-card rounded-3xl p-4 flex flex-col">
-          <div className="flex items-center justify-between mb-3 px-1">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <MapPin className="w-4 h-4 text-cyan-300" />
-              Geospatial Weather Map — {current.location_name}
-            </div>
-            <span className="text-xs text-slate-400 font-mono">
-              {current.latitude.toFixed(3)}°N, {current.longitude.toFixed(3)}°E
-            </span>
+        <div className="lg:col-span-3 wg-card rounded-3xl p-4 sm:p-5 bg-white dark:bg-[#132622] border border-[#DCE7E0]">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-extrabold text-[#193D31] dark:text-white flex items-center gap-2">
+              <Navigation className="w-4 h-4 text-[#3799D0]" />
+              {t('live.mapHeading')} — {current.location_name}
+            </h3>
+            <span className="text-[11px] font-semibold text-[#64766C]">OpenStreetMap</span>
           </div>
-          <div className="rounded-2xl overflow-hidden border border-cyan-500/20 h-64 bg-slate-900 relative">
+          <div className="rounded-2xl overflow-hidden border border-[#DCE7E0] h-64">
             <iframe
-              title={`Map of ${current.location_name}`}
-              src={mapUrl}
-              className="w-full h-full border-0 opacity-90"
-              loading="lazy"
+              title="OpenStreetMap Weather Location"
+              className="w-full h-full border-0"
+              src={`https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${current.latitude}%2C${current.longitude}`}
             />
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <MetricCard icon={Droplets} label="Humidity" value={`${current.humidity ?? '--'}%`} accent="cyan" />
-        <MetricCard icon={Wind} label="Wind" value={`${current.wind_speed_kmh ?? '--'} km/h`} accent="blue" />
-        <MetricCard icon={Navigation} label="Wind Bearing" value={`${current.wind_direction_deg ?? '--'}°`} accent="violet" />
-        <MetricCard icon={Gauge} label="Pressure" value={`${current.pressure_hpa ?? '--'} hPa`} accent="emerald" />
-        <MetricCard icon={Eye} label="Visibility" value={`${current.visibility_km ?? '--'} km`} accent="cyan" />
-        <MetricCard icon={Sun} label="UV Index" value={`${current.uv_index ?? '--'}`} accent="amber" />
+      {/* Uniform 8-Card Telemetry Grid (Temperature, Feels Like, Humidity, Wind Speed, Pressure, Visibility, Sunrise, Sunset) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricCard
+          icon={Thermometer}
+          label={t('live.temperature')}
+          value={current.temperature_c != null ? `${current.temperature_c}°C` : '--'}
+          subtext={current.condition_text}
+          accent="coral"
+        />
+        <MetricCard
+          icon={Thermometer}
+          label={t('live.feelsLike')}
+          value={current.feels_like_c != null ? `${current.feels_like_c}°C` : '--'}
+          subtext={current.uv_index != null ? `UV Index ${current.uv_index}` : undefined}
+          accent="amber"
+        />
+        <MetricCard
+          icon={Droplets}
+          label={t('live.humidity')}
+          value={current.humidity != null ? `${current.humidity}%` : '--'}
+          subtext={`Cloud cover: ${current.cloud_cover ?? '--'}%`}
+          accent="sky"
+        />
+        <MetricCard
+          icon={Wind}
+          label={t('live.windSpeed')}
+          value={current.wind_speed_kmh != null ? `${current.wind_speed_kmh} km/h` : '--'}
+          subtext={`Dir ${current.wind_direction ?? '--'}° • Gust ${current.wind_gusts_kmh ?? '--'} km/h`}
+          accent="green"
+        />
+        <MetricCard
+          icon={Gauge}
+          label={t('live.pressure')}
+          value={current.pressure_hpa != null ? `${current.pressure_hpa} hPa` : '--'}
+          subtext="Surface atmospheric"
+          accent="sky"
+        />
+        <MetricCard
+          icon={Eye}
+          label={t('live.visibility')}
+          value={current.visibility_km != null ? `${current.visibility_km} km` : '--'}
+          subtext="Horizontal visibility"
+          accent="green"
+        />
+        <MetricCard
+          icon={Sunrise}
+          label={t('live.sunrise')}
+          value={sunriseStr}
+          subtext={today?.date}
+          accent="amber"
+        />
+        <MetricCard
+          icon={Sunset}
+          label={t('live.sunset')}
+          value={sunsetStr}
+          subtext={today?.date}
+          accent="coral"
+        />
       </div>
     </div>
   );

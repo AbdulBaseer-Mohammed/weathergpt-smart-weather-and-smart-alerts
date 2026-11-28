@@ -84,7 +84,7 @@ export function AuthPage() {
               </div>
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#21865B] shrink-0" />
-                <span>English, हिन्दी & తెలుగు support across Web & Mobile</span>
+                <span>English, हिन्दी, తెలుగు &amp; اردو support across Web &amp; Mobile</span>
               </div>
             </div>
           </div>
@@ -195,8 +195,9 @@ export function AuthPage() {
                       className="w-full px-3 py-2.5 rounded-xl bg-[#F7FBF8] dark:bg-slate-900 border border-[#D9EAE0] dark:border-slate-700 text-sm text-[#183A30] dark:text-white"
                     >
                       <option value="en">English</option>
-                      <option value="hi">हिन्दी (Hindi)</option>
+                      <option value="hi">हिंदी (Hindi)</option>
                       <option value="te">తెలుగు (Telugu)</option>
+                      <option value="ur">اردو (Urdu)</option>
                     </select>
                   </div>
                   <div className="col-span-2">

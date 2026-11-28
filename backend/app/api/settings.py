@@ -46,6 +46,11 @@ def get_settings_endpoint(
         in_app_notifications=prefs.in_app_notifications,
         email_notifications=prefs.email_notifications,
         monitored_locations=prefs.monitored_locations or [],
+        preferred_voice_language=prefs.preferred_voice_language,
+        speech_enabled=prefs.speech_enabled,
+        automatic_critical_alert_speech=prefs.automatic_critical_alert_speech,
+        speech_speed=prefs.speech_speed,
+        preferred_voice=prefs.preferred_voice,
     )
 
 
@@ -60,6 +65,9 @@ def update_settings_endpoint(
 
     if payload.preferred_language is not None:
         current_user.preferred_language = payload.preferred_language
+        voice_map = {"en": "en-IN", "hi": "hi-IN", "te": "te-IN", "ur": "ur-IN"}
+        if payload.preferred_voice_language is None:
+            prefs.preferred_voice_language = voice_map.get(payload.preferred_language, "en-IN")
     if payload.default_location is not None:
         current_user.default_location = payload.default_location.strip()
     if payload.full_name is not None:
@@ -81,6 +89,16 @@ def update_settings_endpoint(
         prefs.email_notifications = payload.email_notifications
     if payload.monitored_locations is not None:
         prefs.monitored_locations = payload.monitored_locations
+    if payload.preferred_voice_language is not None:
+        prefs.preferred_voice_language = payload.preferred_voice_language
+    if payload.speech_enabled is not None:
+        prefs.speech_enabled = payload.speech_enabled
+    if payload.automatic_critical_alert_speech is not None:
+        prefs.automatic_critical_alert_speech = payload.automatic_critical_alert_speech
+    if payload.speech_speed is not None:
+        prefs.speech_speed = payload.speech_speed
+    if payload.preferred_voice is not None:
+        prefs.preferred_voice = payload.preferred_voice
 
     db.commit()
     db.refresh(current_user)
@@ -99,4 +117,9 @@ def update_settings_endpoint(
         in_app_notifications=prefs.in_app_notifications,
         email_notifications=prefs.email_notifications,
         monitored_locations=prefs.monitored_locations or [],
+        preferred_voice_language=prefs.preferred_voice_language,
+        speech_enabled=prefs.speech_enabled,
+        automatic_critical_alert_speech=prefs.automatic_critical_alert_speech,
+        speech_speed=prefs.speech_speed,
+        preferred_voice=prefs.preferred_voice,
     )

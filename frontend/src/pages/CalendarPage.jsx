@@ -11,6 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { monitoringApi, plannerApi, plansApi } from '../services/api';
+import { useTranslation } from 'react-i18next';
 import { useWeather } from '../context/WeatherContext';
 import { RiskBadge } from '../components/RiskBadge';
 
@@ -31,7 +32,8 @@ const CATEGORIES = [
 const INTERVAL_OPTIONS = ['7d', '3d', '24h', '3h'];
 
 export function CalendarPage() {
-  const { activeLocation, pushToast } = useWeather();
+  const { t } = useTranslation();
+  const { activeLocation, dir, pushToast } = useWeather();
   const [plans, setPlans] = useState([]);
   const [viewMode, setViewMode] = useState('upcoming'); // monthly | weekly | daily | upcoming
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -240,12 +242,12 @@ export function CalendarPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-white flex items-center gap-2">
-            <CalendarIcon className="w-6 h-6 text-cyan-300" />
-            My Weather Calendar
+          <h2 className="font-display text-2xl font-extrabold text-[#193D31] dark:text-white flex items-center gap-2">
+            <CalendarIcon className="w-6 h-6 text-[#238B62]" />
+            {t('calendar.title')}
           </h2>
-          <p className="text-xs text-slate-400">
-            Schedule future events with automatic Open-Meteo horizon monitoring & predictive alarms
+          <p className="text-xs text-[#64766C] dark:text-slate-400">
+            {t('calendar.subtitle')}
           </p>
         </div>
 
@@ -417,21 +419,22 @@ export function CalendarPage() {
       )}
 
       {/* View Mode Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3" dir={dir}>
+        <div className="flex flex-wrap gap-1.5 bg-white dark:bg-slate-900/80 p-1 rounded-xl border border-[#DCE7E0] dark:border-slate-800">
           {[
-            ['upcoming', 'Upcoming Plans'],
-            ['monthly', 'Monthly Calendar'],
-            ['weekly', 'Weekly Calendar'],
-            ['daily', 'Daily Timeline'],
+            ['upcoming', t('calendar.upcoming')],
+            ['monthly', t('calendar.monthly')],
+            ['weekly', t('calendar.weekly')],
+            ['daily', t('calendar.daily')],
           ].map(([key, label]) => (
             <button
               key={key}
+              type="button"
               onClick={() => setViewMode(key)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 viewMode === key
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/35'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#238B62] text-white border border-[#238B62]'
+                  : 'text-[#64766C] dark:text-slate-300 hover:bg-[#EAF2ED] hover:text-[#193D31]'
               }`}
             >
               {label}
@@ -443,14 +446,14 @@ export function CalendarPage() {
           type="date"
           value={selectedDate}
           onChange={(e) => setSelectedDate(e.target.value)}
-          className="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700 text-xs text-white"
+          className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/80 border border-[#DCE7E0] dark:border-slate-700 text-xs font-semibold text-[#193D31] dark:text-white ltr-keep"
         />
       </div>
 
       {/* View 1: Monthly Calendar */}
       {viewMode === 'monthly' && (
-        <div className="glass-card rounded-3xl p-5">
-          <h3 className="text-sm font-semibold text-white mb-3">Month: {monthPrefix}</h3>
+        <div className="wg-card rounded-3xl p-5 bg-white dark:bg-[#132622] border border-[#DCE7E0]">
+          <h3 className="text-sm font-extrabold text-[#193D31] dark:text-white mb-3 ltr-keep">{monthPrefix}</h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
             {monthDays.map((cell) => (
               <button
@@ -519,33 +522,33 @@ export function CalendarPage() {
             </div>
           ) : (
             (viewMode === 'daily' ? dailyItems : plans).map((plan) => (
-              <div key={plan.id} className="glass-card rounded-3xl p-5 space-y-3">
+              <div key={plan.id} className="wg-card rounded-3xl p-5 space-y-3 bg-white dark:bg-[#132622] border border-[#DCE7E0]">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-base font-bold text-white">{plan.title}</h3>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-800 text-cyan-300 border border-slate-700">
+                      <h3 className="text-base font-extrabold text-[#193D31] dark:text-white">{plan.title}</h3>
+                      <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#EAF2ED] text-[#238B62] border border-[#DCE7E0] font-bold">
                         {plan.category}
                       </span>
                       {plan.last_risk_level && <RiskBadge level={plan.last_risk_level} />}
-                      <span className="px-2 py-0.5 rounded-full text-[11px] bg-blue-500/15 text-blue-200 border border-blue-400/30">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#DCEFFA] text-[#193D31] border border-[#3799D0]/30 font-semibold">
                         {plan.monitoring_status}
                       </span>
                       {plan.status !== 'active' && (
-                        <span className="px-2 py-0.5 rounded-full text-[11px] bg-rose-500/15 text-rose-300">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#FEEAE5] text-[#9F2E1A] font-bold">
                           {plan.status.toUpperCase()}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-300 mt-1 flex flex-wrap items-center gap-3">
+                    <p className="text-xs text-[#64766C] dark:text-slate-300 mt-1 flex flex-wrap items-center gap-3">
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-cyan-300" /> {plan.location_name}
+                        <MapPin className="w-3.5 h-3.5 text-[#238B62]" /> {plan.location_name}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-cyan-300" /> {plan.planned_date} • {plan.start_time}–{plan.end_time} ({plan.timezone})
+                      <span className="inline-flex items-center gap-1 ltr-keep">
+                        <Clock className="w-3.5 h-3.5 text-[#238B62]" /> {plan.planned_date} • {plan.start_time}–{plan.end_time} ({plan.timezone})
                       </span>
                     </p>
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-[11px] text-[#64766C] dark:text-slate-400 mt-1">
                       Forecast Status: {plan.forecast_status}
                     </p>
                   </div>
@@ -553,19 +556,19 @@ export function CalendarPage() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       onClick={() => handleCheckNow(plan.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400/40 text-xs text-cyan-200"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F2F6F3] border border-[#DCE7E0] hover:border-[#238B62] text-xs font-bold text-[#193D31]"
                     >
-                      <RefreshCw className="w-3.5 h-3.5" /> Check Forecast
+                      <RefreshCw className="w-3.5 h-3.5 text-[#238B62]" /> Check Forecast
                     </button>
                     <button
                       onClick={() => openAlternatives(plan)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-xs text-cyan-200"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EAF2ED] border border-[#DCE7E0] text-xs font-bold text-[#238B62]"
                     >
                       <Sparkles className="w-3.5 h-3.5" /> Alternative Times
                     </button>
                     <button
                       onClick={() => handleEdit(plan)}
-                      className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 hover:text-white"
+                      className="p-1.5 rounded-lg bg-[#F2F6F3] border border-[#DCE7E0] text-[#64766C] hover:text-[#193D31]"
                       title="Edit / Reschedule"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
@@ -573,7 +576,7 @@ export function CalendarPage() {
                     {plan.status === 'active' && (
                       <button
                         onClick={() => handleCancelEvent(plan)}
-                        className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-amber-300 hover:bg-amber-500/15"
+                        className="p-1.5 rounded-lg bg-[#FEF4E0] border border-[#F3B44A]/50 text-[#7A4A06]"
                         title="Cancel event & stop monitoring"
                       >
                         <XCircle className="w-3.5 h-3.5" />
@@ -581,7 +584,7 @@ export function CalendarPage() {
                     )}
                     <button
                       onClick={() => handleDelete(plan.id)}
-                      className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-rose-300 hover:bg-rose-500/15"
+                      className="p-1.5 rounded-lg bg-[#FEEAE5] border border-[#F6BFB1] text-[#9F2E1A]"
                       title="Delete event"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -590,10 +593,10 @@ export function CalendarPage() {
                 </div>
 
                 {plan.latest_assessment && (
-                  <div className="rounded-2xl bg-slate-900/75 border border-slate-800 p-3.5 text-xs space-y-1.5">
-                    <p className="text-slate-200">{plan.latest_assessment.risk_summary}</p>
+                  <div className="rounded-2xl bg-[#F2F6F3] dark:bg-slate-900/75 border border-[#DCE7E0] dark:border-slate-800 p-3.5 text-xs space-y-1.5">
+                    <p className="text-[#193D31] dark:text-slate-200">{plan.latest_assessment.risk_summary}</p>
                     {plan.latest_assessment.forecast_available && (
-                      <p className="text-[11px] text-cyan-300">
+                      <p className="text-[11px] font-bold text-[#238B62] ltr-keep">
                         Rain Prob: {plan.latest_assessment.rain_probability_pct ?? '--'}% • Max Temp: {plan.latest_assessment.temp_max_c ?? '--'}°C • Wind: {plan.latest_assessment.wind_speed_kmh ?? '--'} km/h
                       </p>
                     )}

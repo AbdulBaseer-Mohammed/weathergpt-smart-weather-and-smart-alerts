@@ -1,8 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { alertsApi, locationsApi, riskApi, weatherApi } from '../services/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { alertsApi, assistantApi, locationsApi, riskApi, settingsApi, weatherApi } from '../services/api';
 import { useAuth } from './AuthContext';
-import { mapWeatherToVisualState } from '../theme/tokens';
+import { getSimpleWeatherPhrase, mapWeatherToVisualState } from '../theme/tokens';
 import { playWeatherAlertSound } from '../utils/soundAlerts';
+import i18n from '../i18n';
+import { SPEECH_LOCALE_MAP } from '../hooks/useSpeech';
+import { isSupportedLanguageInput, normalizeLanguageCode } from '../utils/i18n';
 
 const WeatherContext = createContext(null);
 
@@ -10,7 +13,27 @@ export function WeatherProvider({ children }) {
   const { user, isAuthenticated } = useAuth();
 
   const [activeLocation, setActiveLocation] = useState(user?.default_location || 'Hyderabad');
-  const [language, setLanguage] = useState(() => localStorage.getItem('wg_lang') || user?.preferred_language || 'en');
+  const [language, setLanguageState] = useState(() => {
+    const saved = localStorage.getItem('wg_lang');
+    if (isSupportedLanguageInput(saved)) return normalizeLanguageCode(saved);
+    if (isSupportedLanguageInput(user?.preferred_language)) {
+      return normalizeLanguageCode(user.preferred_language);
+    }
+    return 'en';
+  });
+  const [speechPrefs, setSpeechPrefs] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('wg_speech_prefs') || '{}');
+      return {
+        speechEnabled: saved.speechEnabled ?? true,
+        autoCriticalSpeech: saved.autoCriticalSpeech ?? false,
+        speechSpeed: Number(saved.speechSpeed || 1.0),
+        preferredVoice: saved.preferredVoice || '',
+      };
+    } catch {
+      return { speechEnabled: true, autoCriticalSpeech: false, speechSpeed: 1.0, preferredVoice: '' };
+    }
+  });
 
   // Visual & Accessibility Preferences
   const [colorMode, setColorMode] = useState(() => localStorage.getItem('wg_color_mode') || 'light');
@@ -52,12 +75,100 @@ export function WeatherProvider({ children }) {
 
   useEffect(() => {
     if (user?.default_location) setActiveLocation(user.default_location);
-    if (user?.preferred_language) setLanguage(user.preferred_language);
+    if (isSupportedLanguageInput(user?.preferred_language)) {
+      setLanguageState(normalizeLanguageCode(user.preferred_language));
+    }
   }, [user]);
 
   useEffect(() => {
-    localStorage.setItem('wg_lang', language);
+    if (!isAuthenticated) return;
+    settingsApi
+      .get()
+      .then((prefs) => {
+        if (isSupportedLanguageInput(prefs?.preferred_language)) {
+          setLanguageState(normalizeLanguageCode(prefs.preferred_language));
+        } else if (isSupportedLanguageInput(prefs?.preferred_voice_language)) {
+          setLanguageState(normalizeLanguageCode(prefs.preferred_voice_language));
+        }
+        setSpeechPrefs({
+          speechEnabled: prefs?.speech_enabled ?? true,
+          autoCriticalSpeech: prefs?.automatic_critical_alert_speech ?? false,
+          speechSpeed: Number(prefs?.speech_speed || 1.0),
+          preferredVoice: prefs?.preferred_voice || '',
+        });
+      })
+      .catch(() => {});
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    const safeLang = normalizeLanguageCode(language);
+    localStorage.setItem('wg_lang', safeLang);
+    if (i18n.language !== safeLang) {
+      i18n.changeLanguage(safeLang);
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = safeLang;
+      document.documentElement.dir = safeLang === 'ur' ? 'rtl' : 'ltr';
+    }
   }, [language]);
+
+  useEffect(() => {
+    localStorage.setItem('wg_speech_prefs', JSON.stringify(speechPrefs));
+  }, [speechPrefs]);
+
+  const setLanguage = useCallback(
+    (nextLang) => {
+      const safeLang = normalizeLanguageCode(nextLang);
+      setLanguageState(safeLang);
+      localStorage.setItem('wg_lang', safeLang);
+      i18n.changeLanguage(safeLang);
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = safeLang;
+        document.documentElement.dir = safeLang === 'ur' ? 'rtl' : 'ltr';
+      }
+      try {
+        const stored = JSON.parse(localStorage.getItem('weathergpt_user') || 'null');
+        if (stored) {
+          localStorage.setItem(
+            'weathergpt_user',
+            JSON.stringify({ ...stored, preferred_language: safeLang })
+          );
+        }
+      } catch {
+        // Ignore storage error
+      }
+      if (isAuthenticated) {
+        settingsApi
+          .update({
+            preferred_language: safeLang,
+            preferred_voice_language: SPEECH_LOCALE_MAP[safeLang] || 'en-IN',
+          })
+          .catch(() => {});
+      }
+    },
+    [isAuthenticated]
+  );
+
+  const updateSpeechPrefs = useCallback(
+    (partial) => {
+      setSpeechPrefs((prev) => {
+        const next = { ...prev, ...partial };
+        localStorage.setItem('wg_speech_prefs', JSON.stringify(next));
+        if (isAuthenticated) {
+          settingsApi
+            .update({
+              speech_enabled: next.speechEnabled,
+              automatic_critical_alert_speech: next.autoCriticalSpeech,
+              speech_speed: next.speechSpeed,
+              preferred_voice: next.preferredVoice || null,
+            })
+            .catch(() => {});
+        }
+        return next;
+      });
+    },
+    [isAuthenticated]
+  );
 
   useEffect(() => {
     localStorage.setItem('wg_color_mode', colorMode);
@@ -270,6 +381,246 @@ export function WeatherProvider({ children }) {
     return alert;
   };
 
+  // Unified AI Assistant conversation state shared across Homepage Speak-or-Type bar, Floating AI Orb, and /assistant
+  const [assistantMessages, setAssistantMessages] = useState([]);
+  const [assistantLoading, setAssistantLoading] = useState(false);
+  const [assistantError, setAssistantError] = useState('');
+  const [assistantTrace, setAssistantTrace] = useState([]);
+  const loadedHistoryRef = useRef(false);
+
+  const loadAssistantHistory = useCallback(async (force = false) => {
+    if (!isAuthenticated) return [];
+    if (loadedHistoryRef.current && !force) return assistantMessages;
+    loadedHistoryRef.current = true;
+    try {
+      const rows = await assistantApi.history('default', 30);
+      if (Array.isArray(rows)) {
+        const mapped = rows.map((r) => ({
+          id: `hist-${r.id}`,
+          role: r.role,
+          text: r.content,
+          content: r.content,
+          location: r.location_context,
+          location_context: r.location_context,
+          data_sources: r.data_sources || ['Open-Meteo API'],
+          source: r.data_sources?.[0] || 'Open-Meteo API',
+          agent_trace: r.agent_trace || [],
+          created_at: r.created_at,
+        }));
+        setAssistantMessages(mapped);
+        const lastAi = [...mapped].reverse().find((m) => m.role === 'assistant');
+        if (lastAi?.agent_trace?.length) {
+          setAssistantTrace(lastAi.agent_trace);
+        }
+        return mapped;
+      }
+    } catch {
+      // Ignore history load error
+    }
+    return [];
+  }, [isAuthenticated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      loadedHistoryRef.current = false;
+      return;
+    }
+    loadAssistantHistory();
+  }, [isAuthenticated, loadAssistantHistory]);
+
+  const clearAssistantHistory = useCallback(async () => {
+    if (isAuthenticated) {
+      await assistantApi.clearHistory('default');
+    }
+    setAssistantMessages([]);
+    setAssistantTrace([]);
+    setAssistantError('');
+  }, [isAuthenticated]);
+
+  const extractGuestLocations = (queryText) => {
+    const cleaned = String(queryText || '').trim();
+    const compareMatch =
+      cleaned.match(/\bcompare\s+([a-zA-Z0-9\s\-]{2,30}?)\s+(?:and|vs|with|&)\s+([a-zA-Z0-9\s\-]{2,30})(?:[?.!,]|$)/i) ||
+      cleaned.match(/\b([a-zA-Z0-9\s\-]{2,30}?)\s+(?:vs|versus)\s+([a-zA-Z0-9\s\-]{2,30})(?:[?.!,]|$)/i);
+    if (compareMatch) {
+      return {
+        primary: compareMatch[1].trim(),
+        secondary: compareMatch[2].trim(),
+        explicit: true,
+      };
+    }
+    if (/\b(here|my location|current location)\b|یہاں|میرے مقام|ఇక్కడ|నా ప్రదేశం|यहाँ|मेरे स्थान/i.test(cleaned)) {
+      return { primary: activeLocation, secondary: null, explicit: false };
+    }
+    const locMatch = cleaned.match(
+      /\b(?:in|at|for|of|from)\s+([a-zA-Z][a-zA-Z0-9\s\-]{1,28}?)(?:\s+(?:today|tomorrow|tonight|now|this|next|week|please|currently)\b|[?.!,]|$)/i
+    );
+    if (locMatch) {
+      const candidate = locMatch[1].trim();
+      const nonLoc = new Set([
+        'morning',
+        'afternoon',
+        'evening',
+        'night',
+        'today',
+        'tomorrow',
+        'summer',
+        'winter',
+        'monsoon',
+        'area',
+        'city',
+        'farm',
+        'english',
+        'hindi',
+        'telugu',
+        'urdu',
+      ]);
+      if (!nonLoc.has(candidate.toLowerCase())) {
+        return { primary: candidate, secondary: null, explicit: true };
+      }
+    }
+    return { primary: activeLocation, secondary: null, explicit: false };
+  };
+
+  const askWeatherGPT = useCallback(
+    async (rawQuery, { contextPrefix = '' } = {}) => {
+      const q = String(rawQuery || '').trim();
+      if (!q || assistantLoading) return null;
+
+      setAssistantError('');
+      setAssistantLoading(true);
+      const userEntry = {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        text: q,
+        content: q,
+        location: activeLocation,
+        location_context: activeLocation,
+        created_at: new Date().toISOString(),
+      };
+      setAssistantMessages((prev) => [...prev, userEntry]);
+
+      try {
+        let aiMsg;
+        if (isAuthenticated) {
+          const res = await assistantApi.chat({
+            message: `${contextPrefix}${q}`,
+            location: activeLocation,
+            language,
+            session_id: 'default',
+          });
+          setAssistantTrace(res.agent_trace || []);
+          aiMsg = {
+            id: `a-${Date.now()}`,
+            role: 'assistant',
+            text: res.reply,
+            content: res.reply,
+            location: res.location_used || activeLocation,
+            location_context: res.location_used || activeLocation,
+            data_sources: res.data_sources || ['Open-Meteo API'],
+            source: res.data_sources?.[0] || 'Open-Meteo API',
+            risk_summary: res.risk_summary,
+            recommendations: res.recommendations || [],
+            agent_trace: res.agent_trace || [],
+            updated_at: res.updated_at,
+            created_at: new Date().toISOString(),
+          };
+        } else {
+          const parsed = extractGuestLocations(q);
+          const primaryMatches = parsed.explicit
+            ? await weatherApi.search(parsed.primary).catch(() => [])
+            : null;
+          if (parsed.explicit && (!primaryMatches || primaryMatches.length === 0)) {
+            const clarify =
+              language === 'hi'
+                ? `क्षमा करें, मुझे "${parsed.primary}" का लाइव मौसम स्थान नहीं मिला। कृपया स्पष्ट शहर नाम लिखें।`
+                : language === 'te'
+                ? `క్షమించండి, "${parsed.primary}" కోసం ప్రత్యక్ష వాతావరణ ప్రదేశం కనుగొనబడలేదు. దయచేసి సరైన నగరం పేరు నమోదు చేయండి.`
+                : language === 'ur'
+                ? `معذرت، "${parsed.primary}" کے لیے لائیو موسمی مقام نہیں ملا۔ براہ کرم درست شہر کا نام درج کریں۔`
+                : `I could not find a live weather location matching "${parsed.primary}". Please check the city spelling or include the country.`;
+            aiMsg = {
+              id: `a-${Date.now()}`,
+              role: 'assistant',
+              text: clarify,
+              content: clarify,
+              location: parsed.primary,
+              location_context: parsed.primary,
+              data_sources: ['Open-Meteo Geocoding API'],
+              source: 'Open-Meteo Geocoding API',
+              created_at: new Date().toISOString(),
+            };
+          } else {
+            const pTarget = primaryMatches?.[0]
+              ? { location: primaryMatches[0].name, lat: primaryMatches[0].latitude, lon: primaryMatches[0].longitude }
+              : { location: parsed.primary };
+            const [fc, rk] = await Promise.all([
+              weatherApi.forecast(pTarget),
+              riskApi.analyze(pTarget),
+            ]);
+            const c = fc.current;
+            const tmr = fc.daily?.[1] || fc.daily?.[0];
+            const phrase = getSimpleWeatherPhrase(c, language);
+            let replyText = '';
+            if (parsed.secondary) {
+              const secMatches = await weatherApi.search(parsed.secondary).catch(() => []);
+              if (secMatches?.length) {
+                const fc2 = await weatherApi.forecast({
+                  location: secMatches[0].name,
+                  lat: secMatches[0].latitude,
+                  lon: secMatches[0].longitude,
+                });
+                const c2 = fc2.current;
+                const diff = (Number(c.temperature_c || 0) - Number(c2.temperature_c || 0)).toFixed(1);
+                replyText =
+                  language === 'ur'
+                    ? `${c.location_name}: ${c.temperature_c}°C (${c.condition_text}، بارش ${c.rain_probability ?? 0}%) بمقابلہ ${c2.location_name}: ${c2.temperature_c}°C (${c2.condition_text}، بارش ${c2.rain_probability ?? 0}%)۔ درجہ حرارت کا فرق ${Math.abs(Number(diff))}°C ہے۔`
+                    : language === 'hi'
+                    ? `${c.location_name}: ${c.temperature_c}°C (${c.condition_text}, बारिश ${c.rain_probability ?? 0}%) बनाम ${c2.location_name}: ${c2.temperature_c}°C (${c2.condition_text}, बारिश ${c2.rain_probability ?? 0}%)। तापमान अंतर ${Math.abs(Number(diff))}°C है।`
+                    : language === 'te'
+                    ? `${c.location_name}: ${c.temperature_c}°C (${c.condition_text}, వర్షం ${c.rain_probability ?? 0}%) vs ${c2.location_name}: ${c2.temperature_c}°C (${c2.condition_text}, వర్షం ${c2.rain_probability ?? 0}%). ఉష్ణోగ్రత తేడా ${Math.abs(Number(diff))}°C.`
+                    : `${c.location_name}: ${c.temperature_c}°C (${c.condition_text}, rain ${c.rain_probability ?? 0}%, wind ${c.wind_speed_kmh ?? 0} km/h) vs ${c2.location_name}: ${c2.temperature_c}°C (${c2.condition_text}, rain ${c2.rain_probability ?? 0}%, wind ${c2.wind_speed_kmh ?? 0} km/h). Temperature difference: ${Math.abs(Number(diff))}°C.`;
+              }
+            }
+            if (!replyText) {
+              replyText =
+                language === 'ur'
+                  ? `${c.location_name}: اس وقت ${c.temperature_c}°C (${c.condition_text})، بارش کا امکان ${c.rain_probability ?? 0}%، ہوا ${c.wind_speed_kmh ?? 0} km/h۔ کل: ${tmr?.temp_min_c}°C سے ${tmr?.temp_max_c}°C، بارش ${tmr?.rain_probability_max ?? 0}%۔ ${phrase}`
+                  : language === 'hi'
+                  ? `${c.location_name}: अभी ${c.temperature_c}°C (${c.condition_text}), बारिश संभावना ${c.rain_probability ?? 0}%, हवा ${c.wind_speed_kmh ?? 0} km/h। कल: ${tmr?.temp_min_c}°C–${tmr?.temp_max_c}°C, बारिश ${tmr?.rain_probability_max ?? 0}%। ${phrase}`
+                  : language === 'te'
+                  ? `${c.location_name}: ప్రస్తుతం ${c.temperature_c}°C (${c.condition_text}), వర్షం అవకాశం ${c.rain_probability ?? 0}%, గాలి ${c.wind_speed_kmh ?? 0} km/h. రేపు: ${tmr?.temp_min_c}°C–${tmr?.temp_max_c}°C, వర్షం ${tmr?.rain_probability_max ?? 0}%. ${phrase}`
+                  : `${c.location_name}: Currently ${c.temperature_c}°C (${c.condition_text}), rain probability ${c.rain_probability ?? 0}%, wind ${c.wind_speed_kmh ?? 0} km/h. Tomorrow: ${tmr?.temp_min_c}°C–${tmr?.temp_max_c}°C, rain chance ${tmr?.rain_probability_max ?? 0}%. ${phrase} (Overall Risk: ${rk.overall_level}).`;
+            }
+            aiMsg = {
+              id: `a-${Date.now()}`,
+              role: 'assistant',
+              text: replyText,
+              content: replyText,
+              location: c.location_name,
+              location_context: c.location_name,
+              data_sources: [fc.source || 'Open-Meteo API'],
+              source: fc.source || 'Open-Meteo API',
+              risk_summary: rk,
+              recommendations: [],
+              created_at: new Date().toISOString(),
+            };
+          }
+        }
+
+        setAssistantMessages((prev) => [...prev, aiMsg]);
+        return aiMsg;
+      } catch (err) {
+        const msg = err?.response?.data?.detail || 'Unable to connect to WeatherGPT AI right now.';
+        setAssistantError(msg);
+        return null;
+      } finally {
+        setAssistantLoading(false);
+      }
+    },
+    [assistantLoading, activeLocation, isAuthenticated, language]
+  );
+
   return (
     <WeatherContext.Provider
       value={{
@@ -277,6 +628,9 @@ export function WeatherProvider({ children }) {
         setActiveLocation,
         language,
         setLanguage,
+        dir: language === 'ur' ? 'rtl' : 'ltr',
+        speechPrefs,
+        updateSpeechPrefs,
         colorMode,
         setColorMode,
         wallpaperMode,
@@ -319,6 +673,13 @@ export function WeatherProvider({ children }) {
         triggerPreviewNotification,
         pushToast,
         dismissToast,
+        assistantMessages,
+        assistantLoading,
+        assistantError,
+        assistantTrace,
+        loadAssistantHistory,
+        clearAssistantHistory,
+        askWeatherGPT,
       }}
     >
       {children}

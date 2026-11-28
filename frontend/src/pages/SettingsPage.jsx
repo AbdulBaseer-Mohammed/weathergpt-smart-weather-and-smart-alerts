@@ -3,12 +3,12 @@ import { CheckCircle2, Settings } from 'lucide-react';
 import { settingsApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useWeather } from '../context/WeatherContext';
-import { LANGUAGES } from '../utils/i18n';
+import { formatLanguageOptionLabel, LANGUAGES, normalizeLanguageCode } from '../utils/i18n';
 import { WeatherWallpaperSelector } from '../components/WeatherWallpaperSelector';
 
 export function SettingsPage() {
   const { refreshUser } = useAuth();
-  const { setLanguage, loadWeatherData, pushToast } = useWeather();
+  const { setLanguage, updateSpeechPrefs, loadWeatherData, pushToast } = useWeather();
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -24,6 +24,17 @@ export function SettingsPage() {
       const updated = await settingsApi.update({
         full_name: form.full_name,
         preferred_language: form.preferred_language,
+        preferred_voice_language:
+          form.preferred_language === 'hi'
+            ? 'hi-IN'
+            : form.preferred_language === 'te'
+            ? 'te-IN'
+            : form.preferred_language === 'ur'
+            ? 'ur-IN'
+            : 'en-IN',
+        speech_enabled: form.speech_enabled ?? true,
+        automatic_critical_alert_speech: form.automatic_critical_alert_speech ?? false,
+        speech_speed: Number(form.speech_speed || 1.0),
         default_location: form.default_location,
         rain_prob_threshold: Number(form.rain_prob_threshold),
         temperature_threshold_c: Number(form.temperature_threshold_c),
@@ -35,11 +46,17 @@ export function SettingsPage() {
       });
       setForm(updated);
       setLanguage(updated.preferred_language);
+      updateSpeechPrefs({
+        speechEnabled: updated.speech_enabled ?? true,
+        autoCriticalSpeech: updated.automatic_critical_alert_speech ?? false,
+        speechSpeed: Number(updated.speech_speed || 1.0),
+        preferredVoice: updated.preferred_voice || '',
+      });
       await refreshUser();
       await loadWeatherData({ location: updated.default_location });
       pushToast({
         title: 'Settings Saved',
-        message: 'Your preferences and alert thresholds have been updated.',
+        message: 'Your preferences, speech speed, and alert thresholds have been updated.',
         severity: 'LOW',
       });
     } finally {
@@ -88,13 +105,13 @@ export function SettingsPage() {
             <div>
               <label className="block text-xs font-semibold text-[#183A30] dark:text-slate-200 mb-1.5">Assistant & UI Language</label>
               <select
-                value={form.preferred_language}
-                onChange={(e) => setForm({ ...form, preferred_language: e.target.value })}
+                value={normalizeLanguageCode(form.preferred_language)}
+                onChange={(e) => setForm({ ...form, preferred_language: normalizeLanguageCode(e.target.value) })}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7FBF8] dark:bg-slate-900 border border-[#D9EAE0] dark:border-slate-700 text-[#183A30] dark:text-white"
               >
                 {LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code}>
-                    {l.label}
+                    {formatLanguageOptionLabel(l)}
                   </option>
                 ))}
               </select>
@@ -177,6 +194,38 @@ export function SettingsPage() {
                 className="accent-[#21865B]"
               />
             </label>
+            <label className="flex items-center justify-between text-[#183A30] dark:text-slate-200 cursor-pointer">
+              <span>Enable Voice Read-Aloud</span>
+              <input
+                type="checkbox"
+                checked={form.speech_enabled ?? true}
+                onChange={(e) => setForm({ ...form, speech_enabled: e.target.checked })}
+                className="accent-[#21865B]"
+              />
+            </label>
+            <label className="flex items-center justify-between text-[#183A30] dark:text-slate-200 cursor-pointer">
+              <span>Automatic Speech for Critical Weather Alerts</span>
+              <input
+                type="checkbox"
+                checked={form.automatic_critical_alert_speech ?? false}
+                onChange={(e) => setForm({ ...form, automatic_critical_alert_speech: e.target.checked })}
+                className="accent-[#21865B]"
+              />
+            </label>
+            <div className="flex items-center justify-between gap-4 pt-1">
+              <span className="text-[#183A30] dark:text-slate-200">
+                Read-Aloud Speech Speed ({Number(form.speech_speed || 1.0).toFixed(2)}x)
+              </span>
+              <input
+                type="range"
+                min="0.7"
+                max="1.5"
+                step="0.05"
+                value={form.speech_speed ?? 1.0}
+                onChange={(e) => setForm({ ...form, speech_speed: Number(e.target.value) })}
+                className="accent-[#21865B] w-40"
+              />
+            </div>
           </div>
 
           <button

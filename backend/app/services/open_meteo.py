@@ -80,7 +80,7 @@ async def search_locations(query: str, count: int = 8) -> List[Dict[str, Any]]:
     }
     last_exc: Optional[Exception] = None
     data: Dict[str, Any] = {}
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             async with httpx.AsyncClient(timeout=12.0) as client:
                 resp = await client.get(url, params=params)
@@ -90,8 +90,8 @@ async def search_locations(query: str, count: int = 8) -> List[Dict[str, Any]]:
                 break
         except httpx.HTTPError as exc:
             last_exc = exc
-            if attempt == 0:
-                await asyncio.sleep(0.4)
+            if attempt < 2:
+                await asyncio.sleep(0.4 * (2 ** attempt))
     if last_exc is not None:
         raise WeatherAPIUnavailableError(
             f"Unable to reach Open-Meteo Geocoding API: {last_exc}"
@@ -137,7 +137,7 @@ async def fetch_weather_bundle(
         "hourly": (
             "temperature_2m,relative_humidity_2m,apparent_temperature,"
             "precipitation_probability,precipitation,weather_code,visibility,"
-            "wind_speed_10m,wind_gusts_10m,cloud_cover,uv_index"
+            "wind_speed_10m,wind_gusts_10m,cloud_cover,uv_index,soil_moisture_0_to_7cm"
         ),
         "daily": (
             "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,"
@@ -155,7 +155,7 @@ async def fetch_weather_bundle(
 
     last_exc: Optional[Exception] = None
     payload: Dict[str, Any] = {}
-    for attempt in range(2):
+    for attempt in range(4):
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 resp = await client.get(url, params=params)
@@ -165,8 +165,8 @@ async def fetch_weather_bundle(
                 break
         except httpx.HTTPError as exc:
             last_exc = exc
-            if attempt == 0:
-                await asyncio.sleep(0.4)
+            if attempt < 3:
+                await asyncio.sleep(0.4 * (2 ** attempt))
     if last_exc is not None:
         raise WeatherAPIUnavailableError(
             f"Open-Meteo weather forecast API request failed: {last_exc}"
@@ -234,6 +234,7 @@ async def fetch_weather_bundle(
     visibility_km = round(float(visibility_m) / 1000.0, 2) if visibility_m is not None else None
     current_uv = _safe_idx(hourly_raw.get("uv_index", []), current_hour_idx)
     current_rain_prob = _safe_idx(hourly_raw.get("precipitation_probability", []), current_hour_idx)
+    current_soil_moisture = _safe_idx(hourly_raw.get("soil_moisture_0_to_7cm", []), current_hour_idx)
     today_sunrise = daily_items[0]["sunrise"] if daily_items else None
     today_sunset = daily_items[0]["sunset"] if daily_items else None
 
@@ -257,6 +258,7 @@ async def fetch_weather_bundle(
         "pressure_hpa": current_raw.get("surface_pressure"),
         "visibility_km": visibility_km,
         "cloud_cover_pct": current_raw.get("cloud_cover"),
+        "soil_moisture_m3_m3": round(float(current_soil_moisture), 3) if current_soil_moisture is not None else None,
         "uv_index": current_uv,
         "rain_probability": current_rain_prob,
         "precipitation_mm": current_raw.get("precipitation"),

@@ -2,6 +2,7 @@ import { Globe, LogOut, Mail, MapPin, ShieldCheck, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useWeather } from '../context/WeatherContext';
+import { getLanguageOption } from '../utils/i18n';
 import { MultiChannelNotificationSettings } from '../components/MultiChannelNotificationSettings';
 
 export function ProfilePage() {
@@ -53,7 +54,9 @@ export function ProfilePage() {
             <p className="text-slate-400 flex items-center gap-1.5">
               <Globe className="w-3.5 h-3.5 text-cyan-300" /> Preferred Language
             </p>
-            <p className="text-base font-bold text-white mt-1 uppercase">{user?.preferred_language}</p>
+            <p className="text-base font-bold text-white mt-1">
+              {getLanguageOption(user?.preferred_language).nativeLabel}
+            </p>
           </div>
           <div className="rounded-2xl bg-slate-900/75 border border-slate-800 p-4">
             <p className="text-slate-400 flex items-center gap-1.5">

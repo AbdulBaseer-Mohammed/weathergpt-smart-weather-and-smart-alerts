@@ -2,16 +2,22 @@ import { useState } from 'react';
 import {
   Droplets,
   MapPin,
+  Mic,
+  MicOff,
   RefreshCw,
   Search,
   Sparkles,
   TrendingDown,
   TrendingUp,
   Wind,
+  X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useWeather } from '../context/WeatherContext';
 import { weatherApi } from '../services/api';
+import { useSpeech } from '../hooks/useSpeech';
 import { CityWeatherOverlay3D } from './CityWeatherOverlay3D';
+import { ReadAloudButton } from './ReadAloudButton';
 import { WeatherIcon } from './WeatherIcon';
 
 const QUICK_PLACES = [
@@ -42,8 +48,11 @@ const CPCB_SCALE_SEGMENTS = [
 ];
 
 export function CityIdentityHero() {
+  const { t } = useTranslation();
   const {
     activeLocation,
+    language,
+    speechPrefs,
     weatherBundle,
     cityIdentity,
     aqiData,
@@ -56,6 +65,16 @@ export function CityIdentityHero() {
   const [query, setQuery] = useState('');
   const [matches, setMatches] = useState([]);
   const [imgFailed, setImgFailed] = useState(false);
+  const [voiceNote, setVoiceNote] = useState('');
+
+  const {
+    isListening,
+    speechRecognitionSupported,
+    speechError,
+    clearSpeechError,
+    startListening,
+    stopListening,
+  } = useSpeech(language, speechPrefs);
 
   const cur = weatherBundle?.current;
   const scene = visualWeatherState?.scene || 'sunny';
@@ -66,18 +85,21 @@ export function CityIdentityHero() {
     if (!q) return;
     setImgFailed(false);
     setMatches([]);
+    setVoiceNote('');
     await selectLocation(q);
-    setQuery('');
   };
 
   const handleQuickPick = async (place) => {
     setImgFailed(false);
     setMatches([]);
+    setVoiceNote('');
     await selectLocation(place);
   };
 
   const handleInputChange = async (val) => {
     setQuery(val);
+    setVoiceNote('');
+    if (clearSpeechError) clearSpeechError();
     if (val.trim().length < 2) {
       setMatches([]);
       return;
@@ -88,6 +110,43 @@ export function CityIdentityHero() {
     } catch {
       setMatches([]);
     }
+  };
+
+  const handleClear = () => {
+    setQuery('');
+    setMatches([]);
+    setVoiceNote('');
+    clearSpeechError?.();
+  };
+
+  const handleVoiceSearch = () => {
+    if (!speechRecognitionSupported) {
+      setVoiceNote(t('common.micUnavailable'));
+      return;
+    }
+    if (isListening) {
+      stopListening();
+      return;
+    }
+    setVoiceNote('');
+    startListening({
+      onInterim: (interimText) => {
+        setQuery(interimText);
+      },
+      onResult: async (finalTranscript) => {
+        setQuery(finalTranscript);
+        setVoiceNote(t('common.searchPlaceholder'));
+        try {
+          const res = await weatherApi.search(finalTranscript.trim());
+          setMatches(res || []);
+        } catch {
+          setMatches([]);
+        }
+      },
+      onError: (_code, msg) => {
+        setVoiceNote(msg || t('common.micUnavailable'));
+      },
+    });
   };
 
   const displayName = (cityIdentity?.location_name || cur?.location_name || activeLocation || 'Hyderabad').toUpperCase();
@@ -119,37 +178,70 @@ export function CityIdentityHero() {
   const aqiVal = aqiData?.available ? aqiData.aqi : null;
   const aqiPct = aqiVal !== null ? Math.min(98, Math.max(2, (aqiVal / 500) * 100)) : null;
 
+  const heroSpeechSummary = cur
+    ? `${displayName}. ${cur.condition_text}. ${t('farmer.temperature')}: ${cur.temperature_c} degrees Celsius, ${t('farmer.feelsLike')}: ${cur.feels_like_c} degrees Celsius. ${t('farmer.humidity')}: ${cur.humidity} percent. ${t('farmer.windSpeed')}: ${cur.wind_speed_kmh} km/h.${aqiVal !== null ? ` AQI: ${aqiVal} (${aqiData.category}).` : ''}`
+    : '';
+
   return (
     <div className="space-y-3">
-      {/* City & State Search Bar + Quick City/State Pills */}
+      {/* City & State Search Bar + Voice Search + Quick City/State Pills */}
       <div className="wg-card rounded-3xl p-3.5 sm:p-4 space-y-2.5">
         <form onSubmit={handleSearch} className="flex flex-wrap gap-2 relative">
           <div className="relative flex-1 min-w-[210px]">
-            <Search className="w-4 h-4 text-[#21865B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#238B62] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => handleInputChange(e.target.value)}
-              placeholder="Search any city, district, or state (e.g. Hyderabad, Delhi, Mumbai, Kerala, Rajasthan)..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#F5FAF6] dark:bg-slate-900 border border-[#DCE9DF] dark:border-slate-700 text-sm text-[#183A30] dark:text-white focus:border-[#21865B] focus:outline-none"
+              placeholder={t('common.searchPlaceholder')}
+              aria-label={t('common.searchPlaceholder')}
+              className="w-full ps-10 pe-20 py-2.5 rounded-2xl bg-[#F2F6F3] dark:bg-slate-900 border border-[#DCE7E0] dark:border-slate-700 text-sm text-[#193D31] dark:text-white focus:border-[#238B62] focus:outline-none"
             />
+            <div className="absolute end-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              {query && (
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  title={t('common.clear')}
+                  aria-label={t('common.clear')}
+                  className="p-1.5 rounded-xl text-[#64766C] hover:text-[#193D31] hover:bg-[#EAF2ED] transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleVoiceSearch}
+                title={isListening ? t('common.micListening') : t('common.speakToWeatherGPT')}
+                aria-label={isListening ? t('common.micListening') : t('common.speakToWeatherGPT')}
+                className={`p-1.5 rounded-xl transition-colors ${
+                  isListening
+                    ? 'bg-[#E76F51] text-white animate-pulse'
+                    : speechRecognitionSupported
+                    ? 'bg-[#EAF2ED] text-[#238B62] hover:bg-[#238B62] hover:text-white'
+                    : 'bg-[#EAF2ED] text-[#64766C] opacity-75'
+                }`}
+              >
+                {speechRecognitionSupported ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
           <button
             type="submit"
             disabled={loadingWeather}
-            className="px-5 py-2.5 rounded-2xl bg-[#21865B] hover:bg-[#176645] text-white font-bold text-sm transition-colors disabled:opacity-60"
+            className="px-5 py-2.5 rounded-2xl bg-[#238B62] hover:bg-[#193D31] text-white font-bold text-sm transition-colors disabled:opacity-60"
           >
-            {loadingWeather ? 'Updating...' : 'Switch City / State'}
+            {loadingWeather ? t('common.loading') : t('dashboard.cityWeatherBtn')}
           </button>
 
           {matches.length > 0 && (
-            <div className="absolute left-0 right-0 top-12 z-30 rounded-2xl bg-white dark:bg-slate-900 border border-[#DCE9DF] shadow-elevated p-1.5 flex flex-wrap gap-1.5">
+            <div className="absolute start-0 end-0 top-12 z-30 rounded-2xl bg-white dark:bg-slate-900 border border-[#DCE7E0] shadow-elevated p-1.5 flex flex-wrap gap-1.5">
               {matches.slice(0, 5).map((m, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleQuickPick(m)}
-                  className="px-3 py-1.5 rounded-xl bg-[#E9F7EF] hover:bg-[#21865B] hover:text-white text-[#183A30] text-xs font-semibold transition-colors"
+                  className="px-3 py-1.5 rounded-xl bg-[#EAF2ED] hover:bg-[#238B62] hover:text-white text-[#193D31] text-xs font-semibold transition-colors"
                 >
                   {m.name}
                   {m.admin1 ? `, ${m.admin1}` : ''}
@@ -159,6 +251,16 @@ export function CityIdentityHero() {
             </div>
           )}
         </form>
+
+        {(isListening || voiceNote || speechError) && (
+          <div className="flex flex-wrap items-center gap-2 text-xs px-3 py-1.5 rounded-xl bg-[#EAF2ED] border border-[#DCE7E0] text-[#193D31]">
+            {isListening ? (
+              <span className="font-bold text-[#E76F51]">{t('common.micListening')}</span>
+            ) : (
+              <span>{voiceNote || speechError}</span>
+            )}
+          </div>
+        )}
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {QUICK_PLACES.map((place) => {
@@ -170,8 +272,8 @@ export function CityIdentityHero() {
                 onClick={() => handleQuickPick(place)}
                 className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border transition-colors ${
                   isActive
-                    ? 'bg-[#21865B] text-white border-[#21865B]'
-                    : 'bg-[#F5FAF6] text-[#30483C] border-[#DCE9DF] hover:border-[#21865B]'
+                    ? 'bg-[#238B62] text-white border-[#238B62]'
+                    : 'bg-[#F2F6F3] text-[#193D31] border-[#DCE7E0] hover:border-[#238B62]'
                 }`}
               >
                 {place}
@@ -183,7 +285,7 @@ export function CityIdentityHero() {
 
       {/* Flagship Photographic City Weather & AQI Hero */}
       <section
-        className="relative rounded-[2rem] overflow-hidden shadow-elevated border border-[#DCE9DF] min-h-[470px] sm:min-h-[500px] flex flex-col justify-between bg-gradient-to-br from-[#16382E] via-[#1C4B3E] to-[#173645]"
+        className="relative rounded-[2rem] overflow-hidden shadow-elevated border border-[#DCE7E0] min-h-[470px] sm:min-h-[500px] flex flex-col justify-between bg-gradient-to-br from-[#16382E] via-[#1C4B3E] to-[#173645]"
         aria-label={`Weather and AQI Dashboard for ${displayName}`}
       >
         {/* Background Real Landmark Photograph (Never shows previous city while loading) */}
@@ -212,59 +314,63 @@ export function CityIdentityHero() {
           {/* Top-Left City Identity Heading */}
           <div className="space-y-1.5 text-white max-w-xl drop-shadow-sm">
             <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[11px] font-bold tracking-wide uppercase">
-              <Sparkles className="w-3.5 h-3.5 text-[#75C8EA]" />
-              Know your City. Understand your Weather.
+              <Sparkles className="w-3.5 h-3.5 text-[#3799D0]" />
+              {t('brand.slogan')}
             </p>
             <h1 className="font-display text-4xl sm:text-5xl font-black tracking-tight leading-none pt-1">
               {displayName}
             </h1>
             <p className="text-sm sm:text-base font-semibold text-white/95 flex items-center gap-1.5 flex-wrap">
-              <MapPin className="w-4 h-4 text-[#75C8EA] shrink-0" />
+              <MapPin className="w-4 h-4 text-[#3799D0] shrink-0" />
               <span>{landmarkLine}</span>
               {regionSubtitle && <span className="text-white/80">• {regionSubtitle}</span>}
             </p>
           </div>
 
           {/* Top-Right Translucent Weather Card */}
-          <div className="w-full md:w-auto md:min-w-[270px] rounded-3xl bg-white/90 dark:bg-[#0F211C]/90 backdrop-blur-xl border border-white/60 shadow-elevated p-4 text-[#183A30] dark:text-white">
+          <div className="w-full md:w-auto md:min-w-[280px] rounded-3xl bg-white/90 dark:bg-[#0F211C]/90 backdrop-blur-xl border border-white/60 shadow-elevated p-4 text-[#193D31] dark:text-white">
             {cur ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-2xl bg-[#EAF5FC]">
+                    <div className="p-2.5 rounded-2xl bg-[#DCEFFA]">
                       <WeatherIcon code={cur.weather_code} isDay={cur.is_day} className="w-10 h-10" />
                     </div>
                     <div>
-                      <p className="font-display text-3xl font-extrabold leading-none">
+                      <p className="font-display text-3xl font-extrabold leading-none ltr-keep">
                         {cur.temperature_c ?? '--'}°C
                       </p>
-                      <p className="text-xs font-bold text-[#21865B] mt-1">{cur.condition_text}</p>
+                      <p className="text-xs font-bold text-[#238B62] mt-1">{cur.condition_text}</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs font-extrabold truncate max-w-[110px]">{cur.location_name}</p>
-                    <p className="text-[11px] text-[#53675D] dark:text-slate-300">
-                      Feels {cur.feels_like_c ?? '--'}°C
+                  <div className="text-end">
+                    <p className="text-xs font-extrabold truncate max-w-[115px]">{cur.location_name}</p>
+                    <p className="text-[11px] text-[#64766C] dark:text-slate-300 ltr-keep">
+                      {t('live.feelsLike')} {cur.feels_like_c ?? '--'}°C
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#DCE9DF] dark:border-slate-700 text-[11px]">
-                  <div className="flex items-center gap-1 font-semibold">
-                    <Droplets className="w-3.5 h-3.5 text-[#75C8EA]" />
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#DCE7E0] dark:border-slate-700 text-[11px]">
+                  <div className="flex items-center gap-1 font-semibold ltr-keep">
+                    <Droplets className="w-3.5 h-3.5 text-[#3799D0]" />
                     <span>{cur.humidity ?? '--'}%</span>
                   </div>
-                  <div className="flex items-center gap-1 font-semibold">
-                    <Wind className="w-3.5 h-3.5 text-[#21865B]" />
+                  <div className="flex items-center gap-1 font-semibold ltr-keep">
+                    <Wind className="w-3.5 h-3.5 text-[#238B62]" />
                     <span>{cur.wind_speed_kmh ?? '--'} km/h</span>
                   </div>
-                  <div className="text-right font-bold text-[#21865B] capitalize">
+                  <div className="text-end font-bold text-[#238B62] capitalize">
                     {visualWeatherState?.scene || 'live'}
                   </div>
                 </div>
+
+                <div className="pt-1 flex justify-end">
+                  <ReadAloudButton id="hero-weather-summary" text={heroSpeechSummary} compact />
+                </div>
               </div>
             ) : (
-              <p className="text-xs font-semibold text-[#53675D]">Loading live weather...</p>
+              <p className="text-xs font-semibold text-[#64766C]">{t('common.loading')}</p>
             )}
           </div>
         </div>

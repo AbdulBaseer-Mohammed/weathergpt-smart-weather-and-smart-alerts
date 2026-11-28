@@ -160,6 +160,36 @@ class MultilingualNotificationFormatter:
                 "body": "{location} मौसम: {temp_c}°C, बारिश की संभावना {rain_prob}%, हवा {wind_kmh} km/h। {mode_advice}",
             },
         },
+        "ur": {
+            "high_wind": {
+                "title": "WeatherGPT تیز ہوا کی وارننگ",
+                "body": "WeatherGPT الرٹ! {location} میں ({window}) تیز ہوائیں ({wind_kmh} km/h) چلنے کا امکان ہے۔ {mode_advice}",
+            },
+            "heavy_rain": {
+                "title": "WeatherGPT شدید بارش کی وارننگ",
+                "body": "WeatherGPT وارننگ! {location} میں ({window}) شدید بارش ({rain_prob}% امکان) متوقع ہے۔ {mode_advice}",
+            },
+            "cyclone": {
+                "title": "اہم موسمی وارننگ — سمندری طوفان",
+                "body": "اہم موسمی وارننگ! {location} کے لیے سرکاری سمندری طوفان کی وارننگ جاری کی گئی ہے۔ براہ کرم مقامی حکام کی ہدایات پر عمل کریں۔",
+            },
+            "heatwave": {
+                "title": "WeatherGPT گرمی اور لُو کا الرٹ",
+                "body": "WeatherGPT ہیٹ الرٹ! {location} میں ({window}) شدید گرمی ({temp_c}°C) متوقع ہے۔ {mode_advice}",
+            },
+            "thunderstorm": {
+                "title": "WeatherGPT گرج چمک اور طوفان کی وارننگ",
+                "body": "WeatherGPT وارننگ! {location} میں ({window}) گرج چمک اور آسمانی بجلی کا امکان ہے۔ {mode_advice}",
+            },
+            "flood": {
+                "title": "WeatherGPT سیلاب کے خطرے کی وارننگ",
+                "body": "WeatherGPT وارننگ! {location} میں شدید بارش کے باعث پانی جمع ہونے یا سیلاب کا خطرہ ہے۔ {mode_advice}",
+            },
+            "general_update": {
+                "title": "WeatherGPT موسمی اپ ڈیٹ",
+                "body": "{location} کا موسم: {temp_c}°C، بارش کا امکان {rain_prob}%، ہوا {wind_kmh} km/h۔ {mode_advice}",
+            },
+        },
     }
 
     MODE_ADVICE: Dict[str, Dict[str, str]] = {
@@ -174,6 +204,10 @@ class MultilingualNotificationFormatter:
         "hi": {
             "farmer": "किसान भाई: खेत की जलनिकासी जांचें, छिड़काव टालें और फसलों की सुरक्षा करें।",
             "city": "शहरवासी: यात्रा करते समय सावधानी बरतें और सुरक्षित स्थान पर रहें।",
+        },
+        "ur": {
+            "farmer": "کسان حضرات: کھیتوں کی نکاسی آب چیک کریں، اسپرے مؤخر کریں اور فصلوں کی حفاظت کریں۔",
+            "city": "شہری حضرات: سفر کے دوران احتیاط برتیں اور محفوظ راستے اختیار کریں۔",
         },
     }
 
@@ -190,7 +224,7 @@ class MultilingualNotificationFormatter:
         window: str = "upcoming hours",
         is_official: bool = False,
     ) -> Tuple[str, str]:
-        lang = language if language in ("en", "te", "hi") else "en"
+        lang = language if language in ("en", "te", "hi", "ur") else "en"
         cat = category if category in cls.TEMPLATES[lang] else "general_update"
         if cat == "cyclone" and not is_official:
             # Never label a forecast-only event as an official cyclone warning

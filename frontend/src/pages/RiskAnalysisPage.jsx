@@ -18,22 +18,22 @@ export function RiskAnalysisPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-white">
-            Weather Risk Analysis — {riskAnalysis.location_name}
+          <h2 className="font-display text-2xl font-extrabold text-[#193D31] dark:text-white">
+            Weather Risk Analysis — <span className="text-[#238B62]">{riskAnalysis.location_name}</span>
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#64766C] dark:text-slate-400 ltr-keep">
             Calculated at {new Date(riskAnalysis.calculated_at).toLocaleString()} • Source: {riskAnalysis.source}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-400">Overall Risk:</span>
+          <span className="text-xs font-semibold text-[#64766C]">Overall Risk:</span>
           <RiskBadge level={riskAnalysis.overall_level} />
         </div>
       </div>
 
       {/* Mandatory Transparency Disclaimer */}
-      <div className="rounded-2xl bg-blue-500/10 border border-blue-400/30 p-4 flex items-start gap-3 text-xs text-blue-100">
-        <Info className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
+      <div className="rounded-2xl bg-[#DCEFFA] border border-[#3799D0]/35 p-4 flex items-start gap-3 text-xs text-[#193D31]">
+        <Info className="w-4 h-4 text-[#3799D0] shrink-0 mt-0.5" />
         <p>{riskAnalysis.disclaimer}</p>
       </div>
 

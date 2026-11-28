@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = ""
 
     OPENAI_API_KEY: str = ""
+    OPENAI_BASE_URL: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
 
     OPEN_METEO_BASE_URL: str = "https://api.open-meteo.com/v1"
@@ -96,8 +97,27 @@ class Settings(BaseSettings):
         if not url:
             return "sqlite:///./weathergpt.db"
         if url.startswith("postgres://"):
-            return url.replace("postgres://", "postgresql://", 1)
+            return url.replace("postgres://", "postgresql+psycopg2://", 1)
+        if url.startswith("postgresql://"):
+            return url.replace("postgresql://", "postgresql+psycopg2://", 1)
         return url
+
+    @property
+    def resolved_openai_base_url(self) -> str | None:
+        base = (self.OPENAI_BASE_URL or "").strip()
+        if base:
+            return base
+        key = (self.OPENAI_API_KEY or "").strip()
+        if key.startswith("sk-or-"):
+            return "https://openrouter.ai/api/v1"
+        return None
+
+    @property
+    def resolved_openai_model(self) -> str:
+        model = (self.OPENAI_MODEL or "gpt-4o-mini").strip()
+        if self.resolved_openai_base_url and "openrouter.ai" in self.resolved_openai_base_url and "/" not in model:
+            return f"openai/{model}"
+        return model
 
 
 @lru_cache
