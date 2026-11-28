@@ -75,6 +75,7 @@ app.include_router(payments.router)
 app.include_router(travel.router)
 
 
+@app.get("/health", tags=["System"])
 @app.get("/api/health", tags=["System"])
 def health_check():
     db_backend = "postgresql" if app_settings.resolved_database_url.startswith("postgresql") else "sqlite"
