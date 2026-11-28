@@ -92,6 +92,7 @@ const I18N_UI = {
 };
 
 function detectRouteContext(pathname = '') {
+  if (pathname.startsWith('/travel')) return { key: 'travel', label: 'Travel Mode' };
   if (pathname.startsWith('/farmer')) return { key: 'farmer', label: 'Farmer Mode' };
   if (pathname.startsWith('/host')) return { key: 'host', label: 'Host Mode' };
   if (pathname.startsWith('/customer')) return { key: 'customer', label: 'Customer Mode' };
@@ -110,6 +111,7 @@ export function FloatingAIAssistant() {
     language,
     weatherBundle,
     alerts,
+    activeJourney,
     floatingAssistantOpen,
     setFloatingAssistantOpen,
     autoSpeak,
@@ -218,11 +220,15 @@ export function FloatingAIAssistant() {
       };
       setMessages((prev) => [...prev, userEntry]);
 
+      const journeyContext = activeJourney
+        ? ` Active Journey: ${activeJourney.origin?.name} to ${activeJourney.destination?.name} (${activeJourney.transport_mode}, ${activeJourney.overall_hazard_level} hazard, ${activeJourney.summary_advice}).`
+        : '';
+
       const contextPrefix =
         routeCtx.key === 'farmer'
           ? '[Context: Farmer Mode - emphasize agricultural spraying, rainfall, heat & wind field safety] '
           : routeCtx.key === 'travel'
-          ? '[Context: Travel & Schedule Mode - emphasize rain disruptions, road visibility & wind] '
+          ? `[Context: Smart Travel Mode - emphasize route rain disruptions, wind gusts, visibility & CPCB AQI.${journeyContext}] `
           : '';
 
       try {

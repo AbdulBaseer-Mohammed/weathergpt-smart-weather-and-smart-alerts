@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     # Firebase Cloud Messaging Credentials JSON path or server key
     FCM_CREDENTIALS: str = ""
 
+    # Smart Travel Mode (OSRM, Nominatim, Overpass + Optional Google Transit Directions)
+    GOOGLE_MAPS_API_KEY: str = ""
+    NOMINATIM_URL: str = "https://nominatim.openstreetmap.org"
+    OSRM_BASE_URL: str = "https://router.project-osrm.org"
+    OVERPASS_URL: str = "https://overpass-api.de/api/interpreter"
+
     CORS_ORIGINS: str = (
         "http://localhost:5173,http://127.0.0.1:5173,"
         "http://localhost:5174,http://127.0.0.1:5174,"

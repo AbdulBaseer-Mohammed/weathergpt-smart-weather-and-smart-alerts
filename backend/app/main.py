@@ -17,6 +17,7 @@ from app.api import (
     plans,
     risk,
     settings,
+    travel,
     weather,
 )
 from app.core.config import get_settings
@@ -71,6 +72,7 @@ app.include_router(notifications_v2.router)
 app.include_router(notifications_channels.router)
 app.include_router(planner.router)
 app.include_router(payments.router)
+app.include_router(travel.router)
 
 
 @app.get("/api/health", tags=["System"])

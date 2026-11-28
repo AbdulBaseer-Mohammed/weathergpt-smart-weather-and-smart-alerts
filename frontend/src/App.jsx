@@ -21,6 +21,7 @@ import { EmergencyPage } from './pages/EmergencyPage';
 import { HostModePage } from './pages/HostModePage';
 import { CustomerModePage } from './pages/CustomerModePage';
 import { FarmerModePage } from './pages/FarmerModePage';
+import { TravelModePage } from './pages/TravelModePage';
 import { PremiumPage } from './pages/PremiumPage';
 import { CitySeoPage } from './pages/CitySeoPage';
 
@@ -71,6 +72,7 @@ export default function App() {
               }
             >
               <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="travel" element={<TravelModePage />} />
               <Route path="farmer" element={<FarmerModePage />} />
               <Route path="host" element={<Navigate to="/dashboard" replace />} />
               <Route path="customer" element={<CustomerModePage />} />

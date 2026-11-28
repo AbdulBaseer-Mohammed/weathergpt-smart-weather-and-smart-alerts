@@ -29,7 +29,7 @@ def get_db() -> Generator:
 def init_db() -> None:
     """Create database tables, apply additive migrations, and seed default plans."""
     from app.database.migrate import apply_schema_migrations
-    from app.models import city_visual_models, models, notification_models, payment_models  # noqa: F401
+    from app.models import city_visual_models, models, notification_models, payment_models, travel_models  # noqa: F401
     from app.services.razorpay_service import seed_default_plans
 
     Base.metadata.create_all(bind=engine)

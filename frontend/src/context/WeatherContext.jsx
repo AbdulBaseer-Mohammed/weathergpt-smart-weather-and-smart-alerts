@@ -42,6 +42,7 @@ export function WeatherProvider({ children }) {
   const [riskAnalysis, setRiskAnalysis] = useState(null);
   const [cityIdentity, setCityIdentity] = useState(null);
   const [aqiData, setAqiData] = useState(null);
+  const [activeJourney, setActiveJourney] = useState(null);
   const [savedLocations, setSavedLocations] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -301,6 +302,8 @@ export function WeatherProvider({ children }) {
         riskAnalysis,
         cityIdentity,
         aqiData,
+        activeJourney,
+        setActiveJourney,
         savedLocations,
         alerts,
         notifications,

@@ -17,6 +17,7 @@ import {
   MapPin,
   Menu,
   Moon,
+  Navigation,
   Plus,
   Radio,
   Search,
@@ -64,6 +65,7 @@ export function DashboardLayout() {
 
   const navItems = [
     { to: '/dashboard', label: t(language, 'nav.dashboard'), icon: LayoutDashboard },
+    { to: '/travel', label: 'Travel Mode', icon: Navigation },
     { to: '/farmer', label: t(language, 'nav.farmer'), icon: Tractor },
     { to: '/customer', label: 'Customer View', icon: Smile },
     { to: '/live', label: t(language, 'nav.live'), icon: Radio },

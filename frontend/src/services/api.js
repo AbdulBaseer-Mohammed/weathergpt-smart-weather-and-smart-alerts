@@ -145,6 +145,16 @@ export const plannerApi = {
   emergency: (location) => api.get('/api/planner/emergency', { params: location ? { location } : {} }).then((r) => r.data),
 };
 
+export const travelApi = {
+  autocomplete: (q, limit = 7) => api.get('/api/travel/autocomplete', { params: { q, limit } }).then((r) => r.data),
+  planJourney: (data) => api.post('/api/travel/plan-journey', data).then((r) => r.data),
+  getPreferences: () => api.get('/api/travel/preferences').then((r) => r.data),
+  updatePreferences: (preferred_transport_mode) =>
+    api.put('/api/travel/preferences', { preferred_transport_mode }).then((r) => r.data),
+  recent: (limit = 10) => api.get('/api/travel/recent', { params: { limit } }).then((r) => r.data),
+  clearRecent: () => api.delete('/api/travel/recent'),
+};
+
 export const subscriptionsApi = {
   plans: () => api.get('/api/subscriptions/plans').then((r) => r.data),
   current: () => api.get('/api/subscriptions/current').then((r) => r.data),

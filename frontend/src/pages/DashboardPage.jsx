@@ -69,10 +69,10 @@ export function DashboardPage() {
     },
     {
       title: 'Plan My Travel',
-      sub: 'Check road & rain safety',
+      sub: 'Route weather, transit & AQI check',
       icon: Car,
       bg: 'bg-[#EAF5FC]',
-      action: () => navigate(`/assistant?q=${encodeURIComponent('Is it safe to travel today and tomorrow?')}&auto=1`),
+      action: () => navigate('/travel'),
     },
     {
       title: 'Check My Event',
@@ -107,6 +107,7 @@ export function DashboardPage() {
         <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#132622] p-1 rounded-2xl border border-[#DCE9DF] dark:border-slate-700">
           {[
             ['general', 'City Weather', '/dashboard'],
+            ['travel', 'Travel Mode', '/travel'],
             ['farmer', 'Farmer Mode', '/farmer'],
             ['customer', 'Simple View', '/customer'],
           ].map(([id, label, path]) => (
