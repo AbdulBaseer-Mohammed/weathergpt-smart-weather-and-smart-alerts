@@ -5,6 +5,8 @@ import { FloatingAIAssistant } from './components/FloatingAIAssistant';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LiveWeatherPage } from './pages/LiveWeatherPage';
 import { ForecastPage } from './pages/ForecastPage';
@@ -61,6 +63,8 @@ export default function App() {
             <Route path="/landing" element={<LandingPage />} />
             <Route path="/weather/:city" element={<CitySeoPage />} />
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
 
             {/* Protected App Routes */}
             <Route

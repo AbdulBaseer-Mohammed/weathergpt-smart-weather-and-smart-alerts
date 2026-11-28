@@ -34,6 +34,15 @@ export const authApi = {
   register: (data) => api.post('/api/auth/register', data).then((r) => r.data),
   login: (data) => api.post('/api/auth/login', data).then((r) => r.data),
   me: () => api.get('/api/auth/me').then((r) => r.data),
+  forgotPassword: (data) => api.post('/api/auth/forgot-password', data).then((r) => r.data),
+  resendResetEmail: (data) => api.post('/api/auth/resend-reset-email', data).then((r) => r.data),
+  verifyResetToken: (token) =>
+    api.get('/api/auth/verify-reset-token', { params: { token } }).then((r) => r.data),
+  resetPassword: (data) => api.post('/api/auth/reset-password', data).then((r) => r.data),
+  getSecurityNotifications: () =>
+    api.get('/api/auth/security-notifications').then((r) => r.data),
+  updateSecurityNotifications: (data) =>
+    api.post('/api/auth/security-notifications', data).then((r) => r.data),
 };
 
 export const weatherApi = {

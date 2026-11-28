@@ -67,6 +67,66 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+    language: Optional[str] = Field(default="en", pattern="^(en|hi|te|ur)$")
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _norm_fp_lang(cls, v: Any) -> str:
+        return normalize_language_code(v)
+
+
+class ResendResetEmailRequest(BaseModel):
+    email: EmailStr
+    language: Optional[str] = Field(default="en", pattern="^(en|hi|te|ur)$")
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _norm_re_lang(cls, v: Any) -> str:
+        return normalize_language_code(v)
+
+
+class GenericMessageResponse(BaseModel):
+    message: str
+
+
+class VerifyResetTokenResponse(BaseModel):
+    valid: bool
+    reason: str = "ok"
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., min_length=10, max_length=300)
+    new_password: str = Field(..., min_length=8, max_length=128)
+    confirm_password: str = Field(..., min_length=8, max_length=128)
+
+
+class SecurityAuditEventSchema(BaseModel):
+    event_type: str
+    channel: str
+    outcome: str
+    created_at: datetime
+
+
+class SecurityNotificationsUpdateRequest(BaseModel):
+    whatsapp_security_enabled: bool
+    consent_given: bool = False
+
+
+class SecurityNotificationsResponse(BaseModel):
+    email: EmailStr
+    email_recovery_primary: bool = True
+    mobile_masked: Optional[str] = None
+    whatsapp_masked: Optional[str] = None
+    is_mobile_verified: bool
+    is_whatsapp_connected: bool
+    whatsapp_security_opt_in: bool
+    whatsapp_security_enabled: bool
+    whatsapp_provider_configured: bool
+    recent_events: List[SecurityAuditEventSchema] = Field(default_factory=list)
+
+
 # ---------- Locations ----------
 class LocationSearchItem(BaseModel):
     name: str

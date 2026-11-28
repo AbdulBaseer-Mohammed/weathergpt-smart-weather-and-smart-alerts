@@ -76,20 +76,7 @@ def dispatch_notifications_for_alert(
 
 
 def _send_smtp_email(to_email: str, subject: str, body: str) -> bool:
-    settings = get_settings()
-    if not settings.SMTP_HOST or not settings.SMTP_USER:
-        return False
-    try:
-        msg = EmailMessage()
-        msg["Subject"] = subject
-        msg["From"] = settings.SMTP_FROM_EMAIL
-        msg["To"] = to_email
-        msg.set_content(body)
+    from app.services.email_service import EmailService
 
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=8) as server:
-            server.starttls()
-            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            server.send_message(msg)
-        return True
-    except Exception:
-        return False
+    ok, _, _ = EmailService.send_email(to_email=to_email, subject=subject, text_body=body)
+    return ok

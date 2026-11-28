@@ -42,6 +42,19 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = "alerts@weathergpt.local"
 
+    # Configurable Transactional & Recovery Email Settings
+    EMAIL_PROVIDER: str = "smtp"  # smtp | resend
+    EMAIL_HOST: str = ""
+    EMAIL_PORT: int = 587
+    EMAIL_USERNAME: str = ""
+    EMAIL_PASSWORD: str = ""
+    EMAIL_FROM_ADDRESS: str = "security@weathergpt.local"
+    EMAIL_USE_TLS: bool = True
+    RESEND_API_KEY: str = ""
+    FRONTEND_BASE_URL: str = "http://127.0.0.1:5173"
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 15
+    WHATSAPP_SECURITY_TEMPLATE_NAME: str = ""
+
     # Razorpay Payment Gateway (Consumer-Only One-Way Payments)
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""
@@ -118,6 +131,38 @@ class Settings(BaseSettings):
         if self.resolved_openai_base_url and "openrouter.ai" in self.resolved_openai_base_url and "/" not in model:
             return f"openai/{model}"
         return model
+
+    @property
+    def resolved_email_host(self) -> str:
+        return (self.EMAIL_HOST or self.SMTP_HOST or "").strip()
+
+    @property
+    def resolved_email_port(self) -> int:
+        return int(self.EMAIL_PORT or self.SMTP_PORT or 587)
+
+    @property
+    def resolved_email_username(self) -> str:
+        return (self.EMAIL_USERNAME or self.SMTP_USER or "").strip()
+
+    @property
+    def resolved_email_password(self) -> str:
+        return (self.EMAIL_PASSWORD or self.SMTP_PASSWORD or "").strip()
+
+    @property
+    def resolved_email_from(self) -> str:
+        return (self.EMAIL_FROM_ADDRESS or self.SMTP_FROM_EMAIL or "security@weathergpt.local").strip()
+
+    @property
+    def resolved_frontend_base_url(self) -> str:
+        base = (self.FRONTEND_BASE_URL or "http://127.0.0.1:5173").strip().rstrip("/")
+        if (
+            self.ENVIRONMENT.lower() == "production"
+            and base.startswith("http://")
+            and "127.0.0.1" not in base
+            and "localhost" not in base
+        ):
+            return "https://" + base[len("http://") :]
+        return base
 
 
 @lru_cache

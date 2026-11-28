@@ -39,6 +39,13 @@ def get_current_user(
             detail="User account not found or inactive.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    token_ver = payload.get("tv")
+    if token_ver is not None and int(token_ver) != int(user.token_version or 1):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session invalidated after a password change. Please log in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 

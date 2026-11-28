@@ -2,10 +2,15 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, CloudLightning, Lock, Mail, MapPin, ShieldCheck, User } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { useWeather } from '../context/WeatherContext';
 import { DynamicWeatherBackground } from '../components/DynamicWeatherBackground';
+import { LocalLanguageSelector } from '../components/LocalLanguageSelector';
 
 export function AuthPage() {
+  const { t } = useTranslation();
+  const { dir } = useWeather();
   const { login, register } = useAuth();
   const navigate = useNavigate();
 
@@ -41,7 +46,7 @@ export function AuthPage() {
 
   return (
     <DynamicWeatherBackground>
-      <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="min-h-screen flex items-center justify-center p-4" dir={dir}>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -51,8 +56,11 @@ export function AuthPage() {
           <div className="p-8 lg:p-10 bg-gradient-to-br from-[#E9F7EF] via-white to-[#EAF5FC] dark:from-[#16362C] dark:to-[#152B38] border-b lg:border-b-0 lg:border-r border-[#D9EAE0] dark:border-slate-700 flex flex-col justify-between">
             <div>
               <Link to="/explore" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#21865B] hover:underline mb-6">
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to WeatherGPT Home
+                <ArrowLeft className="w-3.5 h-3.5 rtl-mirror" /> Back to WeatherGPT Home
               </Link>
+              <div className="mb-4 flex justify-end">
+                <LocalLanguageSelector compact />
+              </div>
 
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-[#21865B] flex items-center justify-center shadow-sm">
@@ -158,9 +166,19 @@ export function AuthPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#183A30] dark:text-slate-200 mb-1.5">Password</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-[#183A30] dark:text-slate-200">Password</label>
+                  {mode === 'login' && (
+                    <Link
+                      to="/forgot-password"
+                      className="text-xs font-bold text-[#238B62] hover:underline"
+                    >
+                      {t('auth.forgotPasswordLink')}
+                    </Link>
+                  )}
+                </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#71827B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#71827B] absolute start-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="password"
                     required
@@ -168,7 +186,7 @@ export function AuthPage() {
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     placeholder="Minimum 6 characters"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F7FBF8] dark:bg-slate-900 border border-[#D9EAE0] dark:border-slate-700 focus:border-[#21865B] focus:outline-none text-sm text-[#183A30] dark:text-white"
+                    className="w-full ps-10 pe-4 py-2.5 rounded-xl bg-[#F7FBF8] dark:bg-slate-900 border border-[#D9EAE0] dark:border-slate-700 focus:border-[#21865B] focus:outline-none text-sm text-[#183A30] dark:text-white ltr-keep"
                   />
                 </div>
               </div>

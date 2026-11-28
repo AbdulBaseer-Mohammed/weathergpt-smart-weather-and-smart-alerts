@@ -40,7 +40,7 @@ const CITY_CATS = [
   { id: 'official_severe', label: 'Official Severe' },
 ];
 
-export function MultiChannelNotificationSettings() {
+export function MultiChannelNotificationSettings({ onUpdated } = {}) {
   const { activeLocation, language, pushToast, soundPrefs, setSoundPrefs } = useWeather();
 
   const [settings, setSettings] = useState(null);
@@ -65,10 +65,11 @@ export function MultiChannelNotificationSettings() {
         criticalOnly: data.critical_sound_only,
         voiceAnnouncement: data.voice_announcement_enabled,
       });
+      onUpdated?.();
     } catch {
       // handled cleanly
     }
-  }, [setSoundPrefs]);
+  }, [setSoundPrefs, onUpdated]);
 
   useEffect(() => {
     loadSettings();

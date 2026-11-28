@@ -9,13 +9,34 @@ def apply_schema_migrations(engine: Engine) -> None:
     """
     inspector = inspect(engine)
 
-    # 1. Consumer-only role column on users (backward-compatible default: 'consumer')
+    # 1. Consumer-only role & session token_version columns on users
     if inspector.has_table("users"):
         user_cols = {col["name"] for col in inspector.get_columns("users")}
+        user_stmts = []
         if "role" not in user_cols:
+            user_stmts.append("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'consumer'")
+        if "token_version" not in user_cols:
+            user_stmts.append("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1")
+        if user_stmts:
+            with engine.begin() as conn:
+                for stmt in user_stmts:
+                    conn.execute(text(stmt))
+
+    # 1a. WhatsApp security opt-in & channel columns on notification tables
+    if inspector.has_table("notification_consent"):
+        consent_cols = {col["name"] for col in inspector.get_columns("notification_consent")}
+        if "whatsapp_security_opt_in" not in consent_cols:
             with engine.begin() as conn:
                 conn.execute(
-                    text("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'consumer'")
+                    text("ALTER TABLE notification_consent ADD COLUMN whatsapp_security_opt_in BOOLEAN NOT NULL DEFAULT FALSE")
+                )
+
+    if inspector.has_table("notification_preferences"):
+        npref_cols = {col["name"] for col in inspector.get_columns("notification_preferences")}
+        if "whatsapp_security_enabled" not in npref_cols:
+            with engine.begin() as conn:
+                conn.execute(
+                    text("ALTER TABLE notification_preferences ADD COLUMN whatsapp_security_enabled BOOLEAN NOT NULL DEFAULT FALSE")
                 )
 
     # 1b. Multilingual & voice preference columns on user_alert_preferences
