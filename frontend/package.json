@@ -14,11 +14,13 @@
     "axios": "^1.7.7",
     "firebase": "^13.4.0",
     "framer-motion": "^11.11.17",
+    "i18next": "^27.2.10",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.460.0",
     "qrcode.react": "^4.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-i18next": "^18.0.3",
     "react-router-dom": "^6.28.0",
     "recharts": "^2.13.3",
     "three": "^0.169.0"
