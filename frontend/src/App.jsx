@@ -78,7 +78,7 @@ export default function App() {
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="travel" element={<TravelModePage />} />
               <Route path="farmer" element={<FarmerModePage />} />
-              <Route path="host" element={<Navigate to="/dashboard" replace />} />
+              <Route path="host" element={<HostModePage />} />
               <Route path="customer" element={<CustomerModePage />} />
               <Route path="premium" element={<PremiumPage />} />
               <Route path="live" element={<LiveWeatherPage />} />

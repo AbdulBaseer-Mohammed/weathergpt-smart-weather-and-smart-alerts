@@ -80,6 +80,7 @@ export function DashboardLayout() {
     { to: '/dashboard', label: tx('nav.dashboard'), icon: LayoutDashboard },
     { to: '/travel', label: tx('nav.travel'), icon: Navigation },
     { to: '/farmer', label: tx('nav.farmer'), icon: Tractor },
+    { to: '/host', label: tx('nav.host'), icon: Briefcase },
     { to: '/customer', label: tx('nav.customer'), icon: Smile },
     { to: '/live', label: tx('nav.live'), icon: Radio },
     { to: '/forecast', label: tx('nav.forecast'), icon: CalendarDays },
